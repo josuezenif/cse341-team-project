@@ -88,33 +88,55 @@ const hookTrainsCatalog = async () => {
     }
 };
 
+function getPowerSourceFromURL() {
+    const params = new URLSearchParams(window.location.search);
+
+    return params.get("powerSource") || "";
+}
+
 // Changing URL for trains filtering
 const hookPowerSourceSorter = async () => {
-    const powerSource = document.getElementById('powerSource');
+    const powerSourceSelect = document.getElementById('powerSource');
 
-    if (powerSource) {
-        powerSource.addEventListener('change', () => {
-            const powerValue = powerSource.value;
-            const url = new URL(window.location.href);
+    powerSourceSelect.addEventListener("change", () => {
 
-            if (powerValue && powerValue !== 'all') {
-                url.searchParams.set('powerSource', powerValue);
-            }
+        const params = new URLSearchParams(window.location.search);
+        const powerSource = powerSourceSelect.value;
 
-            else {
-                url.searchParams.delete('powerSource');
-            }
+        if (powerSource) {
+            params.set("powerSource", powerSource);
+        }
 
-            window.location.href = url.toString();
-        });
-    }
-    const params = `powerSource=${powerSource.value}`;
+        else {
+            params.delete("powerSource");
+        }
+
+        const newURL = `${window.location.pathname}?${params.toString()}`;
+
+        window.history.pushState({}, "", newURL);
+
+        fetchTrains();
+    });
+}
+
+async function fetchTrains() {
 
     // Rendering trains after calling new url search
     const listEl = document.getElementById('trains-list');
+    const powerSourceSelect = document.getElementById('powerSource');
     const templateEl = document.getElementById('train-card-template');
     const loadingEl = document.getElementById('trains-loading');
     const errorEl = document.getElementById('trains-error');
+
+    powerSourceSelect.value = getPowerSourceFromURL();
+
+    const powerSource = powerSourceSelect.value;
+
+    const params = new URLSearchParams();
+
+    if (powerSource) {
+        params.set('powerSource', powerSource);
+    }
 
     try {
         const response = await fetch(`/api/trains?${params}`);
