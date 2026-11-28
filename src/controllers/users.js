@@ -1,4 +1,4 @@
-import { createUser, findUserByEmail, getAllUsers, updateUser, removeUser, verifyPassword } from '../models/users.js';
+import { createUser, findUserByEmail, findUserById, getAllUsers, updateUser, removeUser, verifyPassword } from '../models/users.js';
 import { userDashboardUrl } from '../middleware/auth.js';
 
 const passwordMeetsRequirements = (password) => (
@@ -153,8 +153,8 @@ const usersAdminPage = (req, res) => {
 
 const getMyUser = async (req,res) => {
     try {
-        const email = req.user.email;
-        const user = await findUserByEmail(email);
+        const userId = req.user.id;
+        const user = await findUserById(userId);
         return res.status(200).json(user);
     } catch (error) {
         console.error('Error fetching my user details:', error);
