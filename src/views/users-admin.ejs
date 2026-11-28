@@ -72,7 +72,19 @@
                 const editButton = document.createElement('button');
                 editButton.type = 'button';
                 editButton.textContent = 'Edit';
+                
+                editButton.classList.add("edit");
                 editButton.dataset.userId = userId;
+
+                editButton.addEventListener("click", async (e) => {
+                  const button = e.currentTarget;
+                  const userId = button.dataset.userId;
+                  console.log("Edit button clicked for user:");
+
+                
+
+                });
+
                 editCell.appendChild(editButton);
                 userItem.appendChild(editCell);
 
@@ -81,7 +93,34 @@
                 const deleteButton = document.createElement('button');
                 deleteButton.type = 'button';
                 deleteButton.textContent = 'X';
+                
+                deleteButton.classList.add("remove");
                 deleteButton.dataset.userId = userId;
+
+                deleteButton.addEventListener("click", async (e) => {
+                  const button = e.currentTarget;
+                  const userId = button.dataset.userId;
+                  console.log(`Delete button clicked for user: ${userId}`);
+
+                try {
+                    const deleteResponse = await fetch(`/api/users/delete/${encodeURIComponent(userId)}`, { 
+                    //sends a JSON delete request to the url and tells it to remove user by userId.
+                    method: "DELETE",
+                    headers: { "Accept": "application/json" }
+                    });
+
+                    if (!deleteResponse.ok) {// 404, 403, or 500 type of error from this, check the controller.
+                    showUserMessage("Could not delete your account. Please try again.");
+                    return;
+                    }
+
+                    userItem.remove();
+                } catch {
+                    showUserMessage("Could not delete your account. Please try again.");
+                }
+
+                });
+
                 removeCell.appendChild(deleteButton);
                 userItem.appendChild(removeCell);
 

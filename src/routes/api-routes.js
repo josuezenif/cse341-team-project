@@ -617,7 +617,7 @@ router.get('/users/all', requireApiRole('admin'), getUsersList);
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-router.put('/edit-account', UpdateUserHandler);
+router.put('/edit-account/:id', UpdateUserHandler);
 
 
 /**
