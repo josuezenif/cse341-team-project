@@ -104,95 +104,81 @@
         userstatusElement.hidden = false;
     };
 
-fetch(`/api/users/me`)
-        .then((response) => {
-            if (!response.ok) {
-                throw new Error('user request failed.');
-            }
-            return response.json();
-        })
-        .then((users) => {
-            if (users === null) {
-                return;
-            }
-            if (users.length === 0) {
-                addText('You have no user details yet.');
-                return;
-            }
+async function loadUsers(endpoint) {
+  usersList.replaceChildren();
 
-            userstatusElement.hidden = true;
+  try {
+    const response = await fetch(endpoint);
+    if (!response.ok) throw new Error("Could not load users");
 
-            // this piece of code took longer than it should've... but hopefully if I need it again... I know where to find it.
-            const userId = users.id ?? users._id ?? '';
-            const userItem = document.createElement('tr');
+    const data = await response.json();
 
-            userItem.setAttribute("class","user-card");
-            
-            // user data from MongoDB
-            addText(userItem, 'td', users.name ?? '');
-            addText(userItem, 'td', users.email ?? '');
-            addText(userItem, 'td', users.role.name ?? '');
-            
-            // code for making the edit button exist
-            const editCell = document.createElement('td');
-            const editButton = document.createElement('button');
-            editButton.type = 'button';
-            editButton.textContent = 'Edit';
-            editButton.classList.add("edit");
-            editButton.dataset.userId = userId;
+    // /api/users may return an array; /api/users/me may return one object.
+    const users = Array.isArray(data) ? data : data ? [data] : [];
 
-            editButton.addEventListener("click", async (e) => {
-              const button = e.currentTarget;
-              const userId = button.dataset.userId;
-              console.log("Edit button clicked for user:");
+    for (const user of users) {
+      const userId = user.id ?? user._id ?? "";
+      const userItem = document.createElement("tr");
+      userstatusElement.hidden = true;
+      userItem.classList.add("user-card");
 
-              
+      // user data from MongoDB
+      addText(userItem, 'td', user.name ?? '');
+      addText(userItem, 'td', user.email ?? '');
+      addText(userItem, 'td', user.role.name ?? '');
+      
+      // code for making the edit button exist
+      const editCell = document.createElement('td');
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.textContent = 'Edit';
+      editButton.classList.add("edit");
+      editButton.dataset.userId = userId;
+      
+      editButton.addEventListener("click", async (e) => {
+        const button = e.currentTarget;
+        const userId = button.dataset.userId;
+        console.log(`Edit button clicked for user: ${userId}`)    
+      
+      });    
 
-            });
+      editCell.appendChild(editButton);
+      userItem.appendChild(editCell);
 
-            editCell.appendChild(editButton);
-            userItem.appendChild(editCell);
 
-            // code for making the delete button exist
-            const removeCell = document.createElement('td');
-            const deleteButton = document.createElement('button');
-            deleteButton.type = 'button';
-            deleteButton.textContent = 'X';
-            deleteButton.classList.add("remove");
-            deleteButton.dataset.userId = userId;
+      const removeCell = document.createElement("td");
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "X";
+      deleteButton.dataset.userId = userId;
 
-            deleteButton.addEventListener("click", async (e) => {
-              const button = e.currentTarget;
-              const userId = button.dataset.userId;
-              console.log(`Delete button clicked for user: ${userId}`);
+      deleteButton.addEventListener("click", async () => {
+        const response = await fetch(
+          `/api/users/delete/${encodeURIComponent(userId)}`,
+          { method: "DELETE" }
+        );
 
-            try {
-                const deleteResponse = await fetch(`/api/users/delete/${encodeURIComponent(userId)}`, { 
-                //sends a JSON delete request to the url and tells it to remove user by userId.
-                method: "DELETE",
-                headers: { "Accept": "application/json" }
-                });
+        if (!response.ok) {
+          showUserMessage("Could not delete the account.");
+          return;
+        }
 
-                if (!deleteResponse.ok) {// 404, 403, or 500 type of error from this, check the controller.
-                showUserMessage("Could not delete your account. Please try again.");
-                return;
-                }
+        //console.log("removing user now");
+        userItem.remove();
+        //loadUsers(endpoint); // Reload this same view
+        console.log(userItem);
+      });
 
-                userItem.remove();
-            } catch {
-                showUserMessage("Could not delete your account. Please try again.");
-            }
+      removeCell.appendChild(deleteButton);
+      userItem.appendChild(removeCell);
+      usersList.appendChild(userItem);
+    }
+  } catch {
+    showUserMessage("We couldn't load user details. Please try again.");
+  }
+};
 
-            });
-
-            removeCell.appendChild(deleteButton);
-            userItem.appendChild(removeCell);
-            usersList.appendChild(userItem);
-        })
-        .catch(() => {
-            showUserMessage("We couldn't load your account details. Please try again.");
-        });
-        
+loadUsers('/api/users/me');
 </script>
 
 <%- include('./partials/footer') %>

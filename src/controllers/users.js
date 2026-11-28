@@ -225,9 +225,10 @@ const removeUserHandler  = async(req,res) => {
         console.log(`Admin delete: ${userId}`)
     }
 
-    
+    const deletedUser = removeUser(userId);
 
-    //removeUser(userId);
+    if(!deletedUser) return res.status(404).json();
+    return res.status(204).json();
 
 };
 

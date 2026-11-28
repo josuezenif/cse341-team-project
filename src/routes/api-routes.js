@@ -617,7 +617,7 @@ router.get('/users/all', requireApiRole('admin'), getUsersList);
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-router.put('/edit-account/:id', UpdateUserHandler);
+router.put('/edit-account/:id', requireApiLogin, UpdateUserHandler);
 
 
 /**
@@ -650,6 +650,6 @@ router.put('/edit-account/:id', UpdateUserHandler);
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-router.delete("/users/delete/:id", removeUserHandler);
+router.delete("/users/delete/:id", requireApiLogin, removeUserHandler);
 
 export { router };
