@@ -534,6 +534,32 @@ router.get("/ticket-classes", (req, res, next) => {
  * @swagger
  * /api/users:
  *   get:
+ *     summary: get an User Record
+ *     tags:[Users]
+ *     parameters:
+ *     responses:
+ * 
+ *       200:
+ *         description: List of users with role information is provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Users'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'      
+ */
+router.get('/users/me', getMyUser);
+
+/**
+ * @swagger
+ * /api/users:
+ *   get:
  *     summary: get all User Records
  *     tags:[Users]
  *     parameters:
@@ -554,7 +580,7 @@ router.get("/ticket-classes", (req, res, next) => {
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-//router.get('/users-admin', {});
+router.get('/users/all', requireApiRole('admin'), getUsersList);
 
 
 /**
@@ -593,33 +619,8 @@ router.get("/ticket-classes", (req, res, next) => {
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-router.get('/users/me', getMyUser);
+//router.put('/users/:id', {});
 
-/**
- * @swagger
- * /api/users:
- *   get:
- *     summary: get all User Records
- *     tags:[Users]
- *     parameters:
- *      
- *     responses:
- *       200:
- *         description: List of users with role information is provided.
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Users'
- *       500:
- *         description: Internal service error while retrieving ticket classes.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ApiError'
- */
-router.get('/users/all', getUsersList);
 
 /**
  * @swagger

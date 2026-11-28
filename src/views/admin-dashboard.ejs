@@ -122,37 +122,33 @@
 
             userstatusElement.hidden = true;
 
-            users.forEach((user) => { 
-                // this piece of code took longer than it should've... but hopefully if I need it again... I know where to find it.
-                const userId = user.id ?? user._id ?? '';
-                const userItem = document.createElement('tr');
-
-                // user data from MongoDB
-                addText(userItem, 'td', user.name ?? '');
-                addText(userItem, 'td', user.email ?? '');
-                addText(userItem, 'td', user.role.name ?? '');
-
-                // code for making the edit button exist
-                const editCell = document.createElement('td');
-                const editButton = document.createElement('button');
-                editButton.type = 'button';
-                editButton.textContent = 'Edit';
-                editButton.dataset.userId = userId;
-                editCell.appendChild(editButton);
-                userItem.appendChild(editCell);
-
-                // code for making the delete button exist
-                const removeCell = document.createElement('td');
-                const deleteButton = document.createElement('button');
-                deleteButton.type = 'button';
-                deleteButton.textContent = 'X';
-                deleteButton.dataset.userId = userId;
-                removeCell.appendChild(deleteButton);
-                userItem.appendChild(removeCell);
-
-                usersList.appendChild(userItem);
-            });
-
+            // this piece of code took longer than it should've... but hopefully if I need it again... I know where to find it.
+            const userId = users.id ?? users._id ?? '';
+            const userItem = document.createElement('tr');
+            
+            // user data from MongoDB
+            addText(userItem, 'td', users.name ?? '');
+            addText(userItem, 'td', users.email ?? '');
+            addText(userItem, 'td', users.role.name ?? '');
+            
+            // code for making the edit button exist
+            const editCell = document.createElement('td');
+            const editButton = document.createElement('button');
+            editButton.type = 'button';
+            editButton.textContent = 'Edit';
+            editButton.dataset.userId = userId;
+            editCell.appendChild(editButton);
+            userItem.appendChild(editCell);
+            
+            // code for making the delete button exist
+            const removeCell = document.createElement('td');
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.textContent = 'X';
+            deleteButton.dataset.userId = userId;
+            removeCell.appendChild(deleteButton);
+            userItem.appendChild(removeCell);
+            usersList.appendChild(userItem);
         })
         .catch(() => {
             showUserMessage("We couldn't load your account details. Please try again.");
