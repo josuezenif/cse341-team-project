@@ -183,35 +183,51 @@ const getUsersList = async (req,res) => {
 };
 
 const UpdateUserHandler = async (req, res) => {
-    const body = req.body || {};
-    const formData = {
-        name: typeof body.name === 'string' ? body.name.trim() : '',
-        email: typeof body.email === 'string' ? body.email.trim() : '',
-        role: typeof body.role === 'string' ? body.role.trim() : '',
-    };
-    const password = typeof body.password === 'string' ? body.password : '';
+  const { id } = req.params;
+  const body = req.body ?? {};
+  const updates = {};
 
+  if (typeof body.name === "string" && body.name.trim()) {
+    updates.name = body.name.trim();
+  }
+
+  if (typeof body.email === "string" && body.email.trim()) {
+    updates.email = body.email.trim().toLowerCase();
+  }
+
+  if (typeof body.role === "string" && body.role.trim()) {
+    updates.role = body.role.trim();
+  }
+
+  const password =
+    typeof body.password === "string" ? body.password.trim() : "";
+
+  if (password) {
     if (!passwordMeetsRequirements(password)) {
-        return res.status(400).render('register', {
-            title: 'Register to create an account!',
-            error: 'Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.',
-            formData
-        });
+      return res.status(400).json({
+        error: "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.",
+      });
+    }
+    updates.password = password;
+  }
+
+  try {
+    const updatedUser = await updateUser(id, updates);
+
+    if (!updatedUser) {
+      return res.status(404).json({ error: "User not found." });
     }
 
-    try {
-        await updateUser(formData.name, formData.email, formData.role, password);
-        return res.redirect('/login?message=Account%20created%20successfully.%20Please%20sign%20in.');
-    } catch (error) {
-        console.error('There was an error registering a user:', error);
-        return res.status(400).render('register', {
-            title: 'Register to create an account!',
-            error: error.code === 11000
-                ? 'An account with that email already exists.'
-                : 'Unable to create your account. Please check your details and try again.',
-            formData
-        });
-    }
+    return res.status(200).json({ user: updatedUser });
+  } catch (error) {
+    console.error("Error updating user:", error);
+
+    return res.status(error.code === 11000 ? 409 : 400).json({
+      error: error.code === 11000
+        ? "An account with that email already exists."
+        : "Unable to update the user.",
+    });
+  }
 };
 
 const removeUserHandler  = async(req,res) => {

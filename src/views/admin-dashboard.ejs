@@ -179,8 +179,33 @@ async function loadUsers(endpoint) {
 
       document.getElementById('editUserModal').showModal();
 
-    });    
+      document.querySelector("#cancel").addEventListener("click", () => {
+        document.getElementById('editUserModal').close();
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+              
+        const data = Object.fromEntries(new FormData(form));
+              
+        for (const key of Object.keys(data)) {
+            if (data[key].trim() === "") delete data[key];
+        }
       
+        const response = await fetch(`/users/edit/${encodeURIComponent(userId)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+      
+        if (!response.ok) {
+            // Display an error message in the modal.
+            return;
+        }
+      });
+
+    });    
+
       editCell.appendChild(editButton);
       userItem.appendChild(editCell);
 
