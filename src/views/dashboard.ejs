@@ -15,6 +15,12 @@
     <ul id="my-bookings-list"></ul>
 </section>
 
+<section class="users-catalog" aria-live="polite">
+    <h2>Your Account Details</h2>
+    <p class="trains-state" id="my-users-status">Loading your account details...</p>
+    <ul id="my-users-list"></ul>
+</section>
+
 <script>
     const statusElement = document.getElementById('my-bookings-status');
     const bookingsList = document.getElementById('my-bookings-list');
@@ -23,12 +29,12 @@
         statusElement.hidden = false;
     };
 
-    const addText = (parent, tagName, text) => {
-        const element = document.createElement(tagName);
-        element.textContent = text;
-        parent.appendChild(element);
-        return element;
-    };
+        const addText = (parent, tagName, text) => {
+            const element = document.createElement(tagName);
+            element.textContent = text;
+            parent.appendChild(element);
+            return element;
+        };
 
     fetch('/api/bookings/me')
         .then((response) => {
@@ -72,6 +78,69 @@
         })
         .catch(() => {
             showMessage("We couldn't load your bookings. Please try again.");
+        });
+
+
+    const userstatusElement = document.getElementById('my-users-status');
+    const usersList = document.getElementById('my-users-list');
+    const showUserMessage = (message) => {
+        userstatusElement.textContent = message;
+        userstatusElement.hidden = false;
+    };
+
+    fetch(`/api/users/me`)
+        .then((response) => {
+            if (!response.ok) {
+                throw new Error('user request failed.');
+            }
+            return response.json();
+        })
+        .then((users) => {
+            if (users === null) {
+                return;
+            }
+            if (users.length === 0) {
+                addText('You have no user details yet.');
+                return;
+            }
+
+            userstatusElement.hidden = true;
+
+            // this piece of code took longer than it should've... but hopefully if I need it again... I know where to find it.
+            const userId = user.id ?? user._id ?? '';
+            const userItem = document.createElement('tr');
+            
+            
+            // user data from MongoDB
+            addText(userItem, 'td', user.name ?? '');
+            addText(userItem, 'td', user.email ?? '');
+            addText(userItem, 'td', user.role.name ?? '');
+            
+            
+            // code for making the edit button exist
+            const editCell = document.createElement('td');
+            const editButton = document.createElement('button');
+            editButton.type = 'button';
+            editButton.textContent = 'Edit';
+            editButton.dataset.userId = userId;
+            editCell.appendChild(editButton);
+            userItem.appendChild(editCell);
+            
+            
+            // code for making the delete button exist
+            const removeCell = document.createElement('td');
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.textContent = 'X';
+            deleteButton.dataset.userId = userId;
+            removeCell.appendChild(deleteButton);
+            userItem.appendChild(removeCell);
+            
+            usersList.appendChild(Useritem);
+
+        })
+        .catch(() => {
+            showUserMessage("We couldn't load your account details. Please try again.");
         });
 </script>
 

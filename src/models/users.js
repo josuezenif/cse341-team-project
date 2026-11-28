@@ -20,10 +20,30 @@ const createUser = async (name, email, password) => {
     return user;
 }
 
-const findUserByEmail = async (email) => {
-    const user = User.findOne({ email: email.trim().toLowerCase() }).populate('role');
+const getAllUsers = async() => {
+    const user = User.find({}).populate('role').lean();
     return user;
 }
+
+const findUserByEmail = async (email) => {
+    const user = User.findOne({ email: email }).populate('role');
+    return user;
+};
+
+const updateUser = async (name, email, role) => {
+    const id = req.params.id;
+    const userDetails = findUserById(id);
+    const user = await User.findByIdAndUpdate(id, {
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        passwordHash,
+        role: customer._id
+    })
+
+    return user;
+};
+
+const removeUser = async (id) => User.findByIdAndDelete(id);
 
 const findUserById = async (id) => User.findById(id).populate('role');
 
@@ -32,4 +52,4 @@ const verifyPassword = async (password, passwordHash) => {
     return passwordMatched;
 }
 
-export { createUser, findUserByEmail, findUserById, verifyPassword };
+export { createUser, getAllUsers, findUserByEmail, findUserById, verifyPassword };

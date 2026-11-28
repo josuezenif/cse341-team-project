@@ -9,6 +9,7 @@ import {
   getMyBookings
 } from "../controllers/bookings.js";
 import { getAllTicketClassesHandler, getTicketClassesForDayHandler } from "../controllers/ticket-classes.js";
+import {getMyUser, getUsersList} from "../controllers/users.js";
 
 const router = express.Router();
 
@@ -165,17 +166,6 @@ const router = express.Router();
  *         createdAt:
  *           type: string
  *           format: date-time
- *     ApiError:
- *       type: object
- *       properties:
- *         error:
- *           type: object
- *           properties:
- *             code:
- *               type: string
- *             message:
- *               type: string
- * 
  *     TicketClass:
  *       type: object
  *       properties:
@@ -197,44 +187,30 @@ const router = express.Router();
  *         available:
  *           type: boolean
  *           example: true
+ *     Users:
+ *       type: object
+ *       properties:
+ *         name:
+ *           type: String
+ *           example: "Test-User"
+ *         email:
+ *           type: String
+ *           example: "admin@example.com"
+ *         role:
+ *           type: String
+ *           example: "customer"
+ *     ApiError:
+ *       type: object
+ *       properties:
+ *         error:
+ *           type: object
+ *           properties:
+ *             code:
+ *               type: string
+ *             message:
+ *               type: string
+ * 
  *    
- */
-
-/**
- * @swagger
- * /api/ticket-classes:
- *   get:
- *     summary: Get all ticket classes or filter by weekday
- *     tags: [Ticket Classes]
- *     parameters:
- *       - in: query
- *         name: day
- *         required: false
- *         schema:
- *           type: string
- *           enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
- *         description: Filter ticket classes by weekday.
- *     responses:
- *       200:
- *         description: List of ticket classes with availability information when a weekday is provided.
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/TicketClass'
- *       400:
- *         description: Invalid weekday provided.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ApiError'
- *       500:
- *         description: Internal service error while retrieving ticket classes.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ApiError'
  */
 
 /**
@@ -510,6 +486,42 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  */
 router.get('/bookings/:bookingId', getBookingByIdHandler);
 
+/**
+ * @swagger
+ * /api/ticket-classes:
+ *   get:
+ *     summary: Get all ticket classes or filter by weekday
+ *     tags: [Ticket Classes]
+ *     parameters:
+ *       - in: query
+ *         name: day
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+ *         description: Filter ticket classes by weekday.
+ *     responses:
+ *       200:
+ *         description: List of ticket classes with availability information when a weekday is provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/TicketClass'
+ *       400:
+ *         description: Invalid weekday provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
 router.get("/ticket-classes", (req, res, next) => {
   if (req.query.day !== undefined) {
     return getTicketClassesForDayHandler(req, res, next);
@@ -517,5 +529,128 @@ router.get("/ticket-classes", (req, res, next) => {
 
   return getAllTicketClassesHandler(req, res, next);
 });
+
+/**
+ * @swagger
+ * /api/users:
+ *   get:
+ *     summary: get all User Records
+ *     tags:[Users]
+ *     parameters:
+ *      
+ *     responses:
+ *       200:
+ *         description: List of users with role information is provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Users'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+//router.get('/users-admin', {});
+
+
+/**
+ * @swagger
+ * /api/users:
+ *   put:
+ *     summary: update an User Record
+ *     tags:[Users]
+ *     parameters:
+ *      
+ *     responses:
+ *       201:
+ *         description: User Successfuly Updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Users'
+ *       400:
+ *         description: A required field is missing or invalid
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError' 
+ *       404:
+ *         description: User Not Found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError' 
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.get('/users/me', getMyUser);
+
+/**
+ * @swagger
+ * /api/users:
+ *   get:
+ *     summary: get all User Records
+ *     tags:[Users]
+ *     parameters:
+ *      
+ *     responses:
+ *       200:
+ *         description: List of users with role information is provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Users'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.get('/users/all', getUsersList);
+
+/**
+ * @swagger
+ * /api/users:
+ *   delete:
+ *     summary: remove an User Record
+ *     tags:[Users]
+ *     parameters:
+ *      
+ *     responses:
+ *       204:
+ *         description: User Successfully Deleted
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Users'
+ *       404:
+ *         description: User Not Found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError' 
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+//router.delete("/users/:userid", );
 
 export { router };

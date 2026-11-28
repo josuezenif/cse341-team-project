@@ -1,4 +1,4 @@
-import { createUser, findUserByEmail, verifyPassword } from '../models/users.js';
+import { createUser, findUserByEmail, getAllUsers, verifyPassword } from '../models/users.js';
 import { userDashboardUrl } from '../middleware/auth.js';
 
 const passwordMeetsRequirements = (password) => (
@@ -128,7 +128,9 @@ const logout = (req, res, next) => {
 };
 
 const renderAdminDashboard = (req, res) => {
-    return res.render('admin-dashboard', { title: 'Welcome to the Admin Dashboard!' });
+    return res.render('admin-dashboard', { 
+        title: 'Welcome to the Admin Dashboard!', 
+        displayName: req.user.displayName?.trim() || req.user.email});
 };
 
 const userDashboardPage = (req, res) => {
@@ -137,11 +139,48 @@ const userDashboardPage = (req, res) => {
     }
     return res.render('dashboard', {
         title: 'Dashboard',
-        displayName: req.user.displayName?.trim() || req.user.email
+        displayName: req.user.displayName?.trim() || req.user.email,
     });
 };
 
-const usersAdminPage = (req, res) => res.render('users-admin', { title: 'User Admin' });
+const usersAdminPage = (req, res) => {
+    return res.render('users-admin', {
+        title: 'User Admin', 
+        displayName: req.user.displayName?.trim(), 
+        email: req.user.email, 
+        role: req.user.role});
+};
+
+const getMyUser = async (req,res) => {
+    try {
+        const email = req.user.email;
+        const user = await findUserByEmail(email);
+        return res.status(200).json(user);
+    } catch (error) {
+        console.error('Error fetching my user details:', error);
+        return res.status(500).json({
+            error: {
+                code: 'INTERNAL_ERROR',
+                message: 'Something went wrong. Please try again later.'
+            }
+        });
+    }
+};
+
+const getUsersList = async (req,res) => {
+    try {
+        const user = await getAllUsers();
+        return res.status(200).json(user);
+    } catch (error) {
+        console.error('Error fetching my user details:', error);
+        return res.status(500).json({
+            error: {
+                code: 'INTERNAL_ERROR',
+                message: 'Something went wrong. Please try again later.'
+            }
+        });
+    }
+};
 
 export {
     renderRegisterPage,
@@ -151,5 +190,7 @@ export {
     usersAdminPage,
     register,
     login,
-    logout
+    logout,
+    getMyUser,
+    getUsersList
 };
