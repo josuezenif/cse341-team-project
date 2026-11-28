@@ -34,8 +34,15 @@ const getBookingsPage = async ({ page, limit }) => {
 
 const getBookingById = async (id) => bookings.findOne({ id }).select('-_id').lean();
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const getBookingsByPassengerEmail = async (email) => bookings
-    .find({ 'passengers.email': email.trim().toLowerCase() })
+    .find({
+        'passengers.email': {
+            $regex: `^\\s*${escapeRegex(email.trim().toLowerCase())}\\s*$`,
+            $options: 'i'
+        }
+    })
     .select({
         _id: 0,
         id: 1,
