@@ -109,6 +109,8 @@ fetch(`/api/users/me`)
             // this piece of code took longer than it should've... but hopefully if I need it again... I know where to find it.
             const userId = users.id ?? users._id ?? '';
             const userItem = document.createElement('tr');
+
+            userItem.setAttribute("class","user-card");
             
             // user data from MongoDB
             addText(userItem, 'td', users.name ?? '');
@@ -120,16 +122,34 @@ fetch(`/api/users/me`)
             const editButton = document.createElement('button');
             editButton.type = 'button';
             editButton.textContent = 'Edit';
-            editButton.dataset.userId = userId;
+            editButton.classList.add("edit");
+
+            editButton.addEventListener("click", async (e) => {
+              const button = e.currentTarget;
+              console.log("Edit button clicked for user:");
+
+              
+
+            });
+
             editCell.appendChild(editButton);
             userItem.appendChild(editCell);
-            
+
             // code for making the delete button exist
             const removeCell = document.createElement('td');
             const deleteButton = document.createElement('button');
             deleteButton.type = 'button';
             deleteButton.textContent = 'X';
-            deleteButton.dataset.userId = userId;
+            deleteButton.classList.add("remove");
+
+            deleteButton.addEventListener("click", async (e) => {
+              const button = e.currentTarget;
+              console.log("Delete button clicked for user:");
+
+              
+
+            });
+
             removeCell.appendChild(deleteButton);
             userItem.appendChild(removeCell);
             usersList.appendChild(userItem);

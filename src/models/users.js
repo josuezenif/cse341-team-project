@@ -30,10 +30,28 @@ const findUserByEmail = async (email) => {
     return user;
 };
 
-const updateUser = async (name, email, role) => {
-    const id = req.params.id;
-    const userDetails = findUserById(id);
-    const user = await User.findByIdAndUpdate(id, {
+const updateUser = async (name, email, role, password) => {
+    const {originUserId, originName, originEmail, originPasswordHash, originRole} = findUserByEmail(email);
+
+    console.log(originUserId);
+    console.log(originName);
+    console.log(originEmail);
+    console.log(originPasswordHash);
+    console.log(originRole);
+
+    // console.log(password);
+    const saltRounds = await bcrypt.genSalt(12);
+    const passwordHash = await bcrypt.hash(password, saltRounds);
+
+    if(name === originName || ''){ name = originName}
+
+    if(email === originEmail || ''){ email = originEmail}
+
+    if(passwordHash === originPasswordHash || ''){passwordHash = originPasswordHash}
+
+    if(role === originRole || ''){role = originRole}
+
+    const user = await User.findByIdAndUpdate(originUserId, {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         passwordHash,
@@ -52,4 +70,4 @@ const verifyPassword = async (password, passwordHash) => {
     return passwordMatched;
 }
 
-export { createUser, getAllUsers, findUserByEmail, findUserById, verifyPassword };
+export { createUser, getAllUsers, findUserByEmail, findUserById, updateUser, removeUser, verifyPassword };

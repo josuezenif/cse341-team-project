@@ -1,4 +1,4 @@
-import { createUser, findUserByEmail, getAllUsers, verifyPassword } from '../models/users.js';
+import { createUser, findUserByEmail, getAllUsers, updateUser, removeUser, verifyPassword } from '../models/users.js';
 import { userDashboardUrl } from '../middleware/auth.js';
 
 const passwordMeetsRequirements = (password) => (
@@ -182,6 +182,44 @@ const getUsersList = async (req,res) => {
     }
 };
 
+const UpdateUserHandler = async (req, res) => {
+    const body = req.body || {};
+    const formData = {
+        name: typeof body.name === 'string' ? body.name.trim() : '',
+        email: typeof body.email === 'string' ? body.email.trim() : '',
+        role: typeof body.role === 'string' ? body.role.trim() : '',
+    };
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    if (!passwordMeetsRequirements(password)) {
+        return res.status(400).render('register', {
+            title: 'Register to create an account!',
+            error: 'Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.',
+            formData
+        });
+    }
+
+    try {
+        await updateUser(formData.name, formData.email, formData.role, password);
+        return res.redirect('/login?message=Account%20created%20successfully.%20Please%20sign%20in.');
+    } catch (error) {
+        console.error('There was an error registering a user:', error);
+        return res.status(400).render('register', {
+            title: 'Register to create an account!',
+            error: error.code === 11000
+                ? 'An account with that email already exists.'
+                : 'Unable to create your account. Please check your details and try again.',
+            formData
+        });
+    }
+};
+
+const removeUserHandler  = async(req,res) => {
+
+    removeUser(userId);
+
+};
+
 export {
     renderRegisterPage,
     renderLoginPage,
@@ -192,5 +230,7 @@ export {
     login,
     logout,
     getMyUser,
-    getUsersList
+    getUsersList,
+    UpdateUserHandler,
+    removeUserHandler
 };

@@ -125,6 +125,8 @@
             // this piece of code took longer than it should've... but hopefully if I need it again... I know where to find it.
             const userId = users.id ?? users._id ?? '';
             const userItem = document.createElement('tr');
+
+            userItem.setAttribute("class","user-card");
             
             // user data from MongoDB
             addText(userItem, 'td', users.name ?? '');
@@ -137,6 +139,8 @@
             editButton.type = 'button';
             editButton.textContent = 'Edit';
             editButton.dataset.userId = userId;
+            editButton.classList.add("edit");
+
             editCell.appendChild(editButton);
             userItem.appendChild(editCell);
             
@@ -146,13 +150,36 @@
             deleteButton.type = 'button';
             deleteButton.textContent = 'X';
             deleteButton.dataset.userId = userId;
+            deleteButton.classList.add("remove");
+
+            deleteButton.addEventListener("click", async () => {
+                console.log("Button activated in the browser");
+
+                try {
+                  const response = await fetch("/activate", { method: "POST" });
+                  const result = await response.json();
+                
+                  if (!response.ok) {
+                    throw new Error(result.message || "Request failed");
+                  }
+              
+                  console.log(result.message);
+                } catch (error) {
+                  console.error("Activation request failed:", error);
+                }
+            });
+
+            console.log("adding delete listener", deleteButton);
+
             removeCell.appendChild(deleteButton);
             userItem.appendChild(removeCell);
+
             usersList.appendChild(userItem);
         })
         .catch(() => {
             showUserMessage("We couldn't load your account details. Please try again.");
         });
+        
 </script>
 
 <%- include('./partials/footer') %>

@@ -9,7 +9,7 @@ import {
   getMyBookings
 } from "../controllers/bookings.js";
 import { getAllTicketClassesHandler, getTicketClassesForDayHandler } from "../controllers/ticket-classes.js";
-import {getMyUser, getUsersList} from "../controllers/users.js";
+import {getMyUser, getUsersList, removeUserHandler, UpdateUserHandler} from "../controllers/users.js";
 
 const router = express.Router();
 
@@ -554,7 +554,7 @@ router.get("/ticket-classes", (req, res, next) => {
  *             schema:
  *               $ref: '#/components/schemas/ApiError'      
  */
-router.get('/users/me', getMyUser);
+router.get('/users/me', requireApiLogin, getMyUser);
 
 /**
  * @swagger
@@ -562,8 +562,6 @@ router.get('/users/me', getMyUser);
  *   get:
  *     summary: get all User Records
  *     tags:[Users]
- *     parameters:
- *      
  *     responses:
  *       200:
  *         description: List of users with role information is provided.
@@ -619,7 +617,7 @@ router.get('/users/all', requireApiRole('admin'), getUsersList);
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-//router.put('/users/:id', {});
+router.put('/edit-account', UpdateUserHandler);
 
 
 /**
@@ -652,6 +650,6 @@ router.get('/users/all', requireApiRole('admin'), getUsersList);
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-//router.delete("/users/:userid", );
+router.delete("/users/:userid", removeUserHandler);
 
 export { router };
