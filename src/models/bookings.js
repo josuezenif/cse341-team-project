@@ -18,6 +18,20 @@ const createBooking = async (bookingData) => {
 
 const getAllBookings = async () => bookings.find({}).select('-_id').lean();
 
+const getBookingsPage = async ({ page, limit }) => {
+    const [bookingPage, totalItems] = await Promise.all([
+        bookings.find({})
+            .select('-_id')
+            .sort({ createdAt: -1, _id: -1 })
+            .skip((page - 1) * limit)
+            .limit(limit)
+            .lean(),
+        bookings.countDocuments({})
+    ]);
+
+    return { bookings: bookingPage, totalItems };
+};
+
 const getBookingById = async (id) => bookings.findOne({ id }).select('-_id').lean();
 
 const getBookingsByPassengerEmail = async (email) => bookings
@@ -37,4 +51,10 @@ const getBookingsByPassengerEmail = async (email) => bookings
     .sort({ createdAt: -1 })
     .lean();
 
-export { createBooking, getAllBookings, getBookingById, getBookingsByPassengerEmail };
+export {
+    createBooking,
+    getAllBookings,
+    getBookingsPage,
+    getBookingById,
+    getBookingsByPassengerEmail
+};
