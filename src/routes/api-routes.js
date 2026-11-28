@@ -650,6 +650,6 @@ router.put('/edit-account', UpdateUserHandler);
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-router.delete("/users/:userid", removeUserHandler);
+router.delete("/users/delete/:id", removeUserHandler);
 
 export { router };

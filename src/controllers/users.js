@@ -215,8 +215,19 @@ const UpdateUserHandler = async (req, res) => {
 };
 
 const removeUserHandler  = async(req,res) => {
+    let userId = '';
 
-    removeUser(userId);
+    if(req.user.role !== 'admin'){
+        userId = req.user.id;
+        console.log(`User delete: ${userId}`);
+    } else {
+        userId = req.params.id;
+        console.log(`Admin delete: ${userId}`)
+    }
+
+    
+
+    //removeUser(userId);
 
 };
 
