@@ -51,7 +51,7 @@ const hookTrainsCatalog = async () => {
         }
 
         const payload = await response.json();
-        const trains = payload.trains || [];
+        const trains = payload.data || [];
         const fragment = document.createDocumentFragment();
 
         trains.forEach((train) => {
@@ -95,7 +95,6 @@ const hookPowerSourceSorter = async () => {
     if (powerSource) {
         powerSource.addEventListener('change', () => {
             const powerValue = powerSource.value;
-            console.log(powerSource);
             const url = new URL(window.location.href);
 
             if (powerValue && powerValue !== 'all') {
@@ -109,9 +108,7 @@ const hookPowerSourceSorter = async () => {
             window.location.href = url.toString();
         });
     }
-    const params = new URLSearchParams({
-        powerSource: powerSource.value
-    });
+    const params = `powerSource=${powerSource.value}`;
 
     // Rendering trains after calling new url search
     const listEl = document.getElementById('trains-list');
@@ -127,7 +124,7 @@ const hookPowerSourceSorter = async () => {
         }
 
         const payload = await response.json();
-        const trains = payload.trains || [];
+        const trains = payload.data || [];
         const fragment = document.createDocumentFragment();
 
         trains.forEach((train) => {
