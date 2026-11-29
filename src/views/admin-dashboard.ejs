@@ -135,6 +135,11 @@
         userstatusElement.hidden = false;
     };
 
+    document.querySelector("#cancel").addEventListener("click", () => {
+        document.getElementById('editUserModal').close();
+    });
+
+
 async function loadUsers(endpoint) {
   usersList.replaceChildren();
 
@@ -146,6 +151,7 @@ async function loadUsers(endpoint) {
 
     // /api/users may return an array; /api/users/me may return one object.
     const users = Array.isArray(data) ? data : data ? [data] : [];
+
 
     for (const user of users) {
       const userId = user.id ?? user._id ?? "";
@@ -178,10 +184,6 @@ async function loadUsers(endpoint) {
       form.elements.password.value = ""; // Don’t fetch or autofill a password.   
 
       document.getElementById('editUserModal').showModal();
-
-      document.querySelector("#cancel").addEventListener("click", () => {
-        document.getElementById('editUserModal').close();
-      });
 
       form.addEventListener("submit", async (event) => {
         event.preventDefault();

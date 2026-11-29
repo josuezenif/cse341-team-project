@@ -184,7 +184,15 @@ const getUsersList = async (req,res) => {
 
 const UpdateUserHandler = async (req, res) => {
   try {
-    const { id } = req.params;
+    let id = '';
+
+    if(req.user.role !== 'admin'){
+        id = req.user.id;
+        console.log(`User update: ${id}`);
+    } else {
+        id = req.params.id;
+        console.log(`Admin update: ${id}`)
+    }
     const body = req.body ?? {};
     const updates = {};
 

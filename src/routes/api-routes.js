@@ -578,7 +578,7 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-router.get('/users/all', requireApiRole('admin'), getUsersList);
+router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList);
 
 
 /**
@@ -617,7 +617,7 @@ router.get('/users/all', requireApiRole('admin'), getUsersList);
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-router.put('/users/edit/:id', requireApiLogin, UpdateUserHandler);
+router.put('/users/edit/:id', requireApiLogin, requireApiRole('admin'), UpdateUserHandler);
 
 
 /**
