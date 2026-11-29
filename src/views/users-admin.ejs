@@ -1,5 +1,35 @@
 <%- include('./partials/header') %>
 
+<dialog id="editUserModal">
+    <form id="editUserForm">
+      <label for="name">Full Name:</label>
+      <input id="name" name="name" type="text" autocomplete="name">
+    
+      <label for="email">Email Address:</label>
+      <input id="email" name="email" type="email" autocomplete="email">
+
+      <label for="role">Role:</label>
+      <select id="role" name="role">
+        <option value="customer">Customer</option>
+        <option value="admin">Admin</option>
+      </select>
+    
+      <label for="password">New password:</label>
+      <input
+        type="password" 
+        id="password" 
+        name="password" 
+        placeholder="Create a password"
+        autocomplete="new-password" 
+        minlength="8"
+        pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}" 
+        aria-describedby="password-requirements"
+      >
+    
+      <button type="submit">Save</button>
+      <button type="button" id="cancel">Cancel</button>
+    </form>
+</dialog>
 
 <main>
 <section class="trains-hero">
@@ -74,9 +104,47 @@ async function loadUsers(endpoint) {
       editButton.addEventListener("click", async (e) => {
         const button = e.currentTarget;
         const userId = button.dataset.userId;
-        console.log(`Edit button clicked for user: ${userId}`)    
+        console.log(`Edit button clicked for user: ${userId}`)
+
+      const form = document.querySelector("#editUserForm");
+      form.elements.name.value = user.name ?? "";
+      form.elements.email.value = user.email ?? "";
+      form.elements.role.value = user.role?.name?.toLowerCase() ?? "customer";
+      form.elements.password.value = ""; // Don’t fetch or autofill a password.   
+
+      document.getElementById('editUserModal').showModal();
+
+      document.querySelector("#cancel").addEventListener("click", () => {
+        document.getElementById('editUserModal').close();
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        //console.log("submitted updates!");
+              
+        const data = Object.fromEntries(new FormData(form));
+        // makes a dictionary of the fields and values.
+              
+        for (const key of Object.keys(data)) {
+            if (data[key].trim() === "") delete data[key];
+        }// removes empty fields
       
-      });    
+        const response = await fetch(`/api/users/edit/${encodeURIComponent(userId)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+      
+        if (!response.ok) {
+            // Display an error message in the modal.
+            return;
+        }
+
+        document.getElementById('editUserModal').close();
+        loadUsers('/api/users/all');
+      });
+
+    });    
 
       editCell.appendChild(editButton);
       userItem.appendChild(editCell);

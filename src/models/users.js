@@ -30,34 +30,24 @@ const findUserByEmail = async (email) => {
     return user;
 };
 
-const updateUser = async (name, email, role, password) => {
-    const {originUserId, originName, originEmail, originPasswordHash, originRole} = findUserByEmail(email);
+const updateUser = async (userId, updates) => {
+    const changes = {...updates };
 
-    console.log(originUserId);
-    console.log(originName);
-    console.log(originEmail);
-    console.log(originPasswordHash);
-    console.log(originRole);
+    if (typeof changes.role === "string") {
+    const roleDoc = await Role.findOne({ name: changes.role });
 
-    // console.log(password);
-    const saltRounds = await bcrypt.genSalt(12);
-    const passwordHash = await bcrypt.hash(password, saltRounds);
+    if (!roleDoc) {
+      throw new Error("Invalid role");
+    }
 
-    if(name === originName || ''){ name = originName}
+        changes.role = roleDoc._id;
+    }
 
-    if(email === originEmail || ''){ email = originEmail}
-
-    if(passwordHash === originPasswordHash || ''){passwordHash = originPasswordHash}
-
-    if(role === originRole || ''){role = originRole}
-
-    const user = await User.findByIdAndUpdate(originUserId, {
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        passwordHash,
-        role: customer._id
-    })
-
+    const user = User.findByIdAndUpdate(userId,changes, {
+    returnDocument: "after",
+    runValidators: true,
+    select: "-passwordHash",
+  }).populate("role", "name");
     return user;
 };
 

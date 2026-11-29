@@ -31,7 +31,6 @@
     </form>
 </dialog>
 
-
 <section class="trains-hero">
     <h1>Dashboard</h1>
     <p>Welcome, <%= displayName %>!</p>
@@ -164,8 +163,38 @@ async function loadUsers(endpoint) {
 
       document.getElementById('editUserModal').showModal();
 
-    });    
+      document.querySelector("#cancel").addEventListener("click", () => {
+        document.getElementById('editUserModal').close();
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        //console.log("submitted updates!");
+              
+        const data = Object.fromEntries(new FormData(form));
+        // makes a dictionary of the fields and values.
+              
+        for (const key of Object.keys(data)) {
+            if (data[key].trim() === "") delete data[key];
+        }// removes empty fields
       
+        const response = await fetch(`/api/users/edit/${encodeURIComponent(userId)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+      
+        if (!response.ok) {
+            // Display an error message in the modal.
+            return;
+        }
+
+        document.getElementById('editUserModal').close();
+        loadUsers('/api/users/me');
+      });
+
+    });    
+
       editCell.appendChild(editButton);
       userItem.appendChild(editCell);
 

@@ -183,50 +183,52 @@ const getUsersList = async (req,res) => {
 };
 
 const UpdateUserHandler = async (req, res) => {
-  const { id } = req.params;
-  const body = req.body ?? {};
-  const updates = {};
-
-  if (typeof body.name === "string" && body.name.trim()) {
-    updates.name = body.name.trim();
-  }
-
-  if (typeof body.email === "string" && body.email.trim()) {
-    updates.email = body.email.trim().toLowerCase();
-  }
-
-  if (typeof body.role === "string" && body.role.trim()) {
-    updates.role = body.role.trim();
-  }
-
-  const password =
-    typeof body.password === "string" ? body.password.trim() : "";
-
-  if (password) {
-    if (!passwordMeetsRequirements(password)) {
-      return res.status(400).json({
-        error: "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.",
-      });
-    }
-    updates.password = password;
-  }
-
   try {
-    const updatedUser = await updateUser(id, updates);
+    const { id } = req.params;
+    const body = req.body ?? {};
+    const updates = {};
 
-    if (!updatedUser) {
+    if (typeof body.name === "string" && body.name.trim()) {
+      updates.name = body.name.trim();
+    }
+
+    if (typeof body.email === "string" && body.email.trim()) {
+      updates.email = body.email.trim().toLowerCase();
+    }
+
+    if (typeof body.role === "string" && body.role.trim()) {
+      updates.role = body.role.trim();
+    }
+
+    if (typeof body.password === "string" && body.password.trim()) {
+      if (!passwordMeetsRequirements(body.password)) {
+        return res.status(400).json({
+          error: "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.",
+        });
+      }
+      updates.password = body.password;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ error: "No changes provided." });
+    }
+
+    // Add your authorization check here: verify req.user can edit this user ID.
+    const user = await updateUser(id, updates);
+
+    if (!user) {
       return res.status(404).json({ error: "User not found." });
     }
 
-    return res.status(200).json({ user: updatedUser });
+    return res.status(200).json({ user });
   } catch (error) {
     console.error("Error updating user:", error);
 
-    return res.status(error.code === 11000 ? 409 : 400).json({
-      error: error.code === 11000
-        ? "An account with that email already exists."
-        : "Unable to update the user.",
-    });
+    if (error.code === 11000) {
+      return res.status(409).json({ error: "That email is already in use." });
+    }
+
+    return res.status(400).json({ error: "Unable to update user." });
   }
 };
 
