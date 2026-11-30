@@ -194,9 +194,11 @@ const UpdateUserHandler = async (req, res) => {
         console.log(`Admin update: ${id}`)
     }
 
-    const {_id} = await getAllUsers(); //get list of users id's to test against
+    const userRecords = await getAllUsers(); //get list of users
+    const userIds = userRecords.map((user) => user._id.toString()); // get a list of user Id's to test against
+    console.log(userIds);
 
-    if (id !== _id) {// if no id is present in current users, error 404 is sent
+    if (!userIds.includes(id)) {// if no id is present in current users, error 404 is sent
       return res.status(404).json({ error: "User not found." });
     }
 
