@@ -129,16 +129,42 @@
 
 
     const userstatusElement = document.getElementById('my-users-status');
-    const usersList = document.getElementById('my-users-list');
+    const usersList = document.getElementById('my-users-rows');
     const showUserMessage = (message) => {
         userstatusElement.textContent = message;
         userstatusElement.hidden = false;
     };
 
+    const form = document.querySelector("#editUserForm");
+
     document.querySelector("#cancel").addEventListener("click", () => {
         document.getElementById('editUserModal').close();
     });
 
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        //console.log("submitted updates!");
+
+        const data = Object.fromEntries(new FormData(form));
+        // makes a dictionary of the fields and values.
+
+        for (const key of Object.keys(data)) {
+            if (data[key].trim() === "") delete data[key];
+        }// removes empty fields
+
+        const response = await fetch(`/api/users/edit/${encodeURIComponent(form.dataset.userId)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+
+        if (!response.ok) {
+            // Display an error message in the modal.
+            return;
+        }     
+        document.getElementById('editUserModal').close();
+        loadUsers('/api/users/me');
+    });
 
 async function loadUsers(endpoint) {
   usersList.replaceChildren();
@@ -151,7 +177,6 @@ async function loadUsers(endpoint) {
 
     // /api/users may return an array; /api/users/me may return one object.
     const users = Array.isArray(data) ? data : data ? [data] : [];
-    const form = document.querySelector("#editUserForm");
 
     for (const user of users) {
       const userId = user.id ?? user._id ?? "";
@@ -177,6 +202,7 @@ async function loadUsers(endpoint) {
         const userId = button.dataset.userId;
         console.log(`Edit button clicked for user: ${userId}`)
 
+      form.dataset.userId = event.currentTarget.dataset.userId;
 
       form.elements.name.value = user.name ?? "";
       form.elements.email.value = user.email ?? "";
@@ -188,33 +214,7 @@ async function loadUsers(endpoint) {
 
       editCell.appendChild(editButton);
       userItem.appendChild(editCell);
-
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        //console.log("submitted updates!");
-
-        const data = Object.fromEntries(new FormData(form));
-        // makes a dictionary of the fields and values.
-
-        for (const key of Object.keys(data)) {
-            if (data[key].trim() === "") delete data[key];
-        }// removes empty fields
-
-        const response = await fetch(`/api/users/edit/${encodeURIComponent(userId)}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data),
-        });
-
-        if (!response.ok) {
-            // Display an error message in the modal.
-            return;
-        }     
-        document.getElementById('editUserModal').close();
-        loadUsers('/api/users/me');
-      });
       
-
       const removeCell = document.createElement("td");
       const deleteButton = document.createElement("button");
       deleteButton.type = "button";
@@ -242,6 +242,7 @@ async function loadUsers(endpoint) {
       userItem.appendChild(removeCell);
       usersList.appendChild(userItem);
     }
+
   } catch {
     showUserMessage("We couldn't load user details. Please try again.");
   }

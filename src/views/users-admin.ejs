@@ -70,6 +70,37 @@
         return element;
     };
 
+    const form = document.querySelector("#editUserForm");
+
+    document.querySelector("#cancel").addEventListener("click", () => {
+        document.getElementById('editUserModal').close();
+    });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        //console.log("submitted updates!");
+
+        const data = Object.fromEntries(new FormData(form));
+        // makes a dictionary of the fields and values.
+
+        for (const key of Object.keys(data)) {
+            if (data[key].trim() === "") delete data[key];
+        }// removes empty fields
+
+        const response = await fetch(`/api/users/edit/${encodeURIComponent(form.dataset.userId)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+
+        if (!response.ok) {
+            // Display an error message in the modal.
+            return;
+        }     
+        document.getElementById('editUserModal').close();
+        loadUsers('/api/users/all');
+    });
+
 async function loadUsers(endpoint) {
   usersList.replaceChildren();
 
@@ -106,43 +137,15 @@ async function loadUsers(endpoint) {
         const userId = button.dataset.userId;
         console.log(`Edit button clicked for user: ${userId}`)
 
-      const form = document.querySelector("#editUserForm");
+
+      form.dataset.userId = event.currentTarget.dataset.userId;
+
       form.elements.name.value = user.name ?? "";
       form.elements.email.value = user.email ?? "";
       form.elements.role.value = user.role?.name?.toLowerCase() ?? "customer";
       form.elements.password.value = ""; // Don’t fetch or autofill a password.   
 
       document.getElementById('editUserModal').showModal();
-
-      document.querySelector("#cancel").addEventListener("click", () => {
-        document.getElementById('editUserModal').close();
-      });
-
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        //console.log("submitted updates!");
-              
-        const data = Object.fromEntries(new FormData(form));
-        // makes a dictionary of the fields and values.
-              
-        for (const key of Object.keys(data)) {
-            if (data[key].trim() === "") delete data[key];
-        }// removes empty fields
-      
-        const response = await fetch(`/api/users/edit/${encodeURIComponent(userId)}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data),
-        });
-      
-        if (!response.ok) {
-            // Display an error message in the modal.
-            return;
-        }
-
-        document.getElementById('editUserModal').close();
-        loadUsers('/api/users/all');
-      });
 
     });    
 
