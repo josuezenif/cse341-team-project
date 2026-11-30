@@ -592,7 +592,7 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-router.get('/users/all', requireApiLogin, getUsersList);
+router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList);
 
 /**
  * @swagger
