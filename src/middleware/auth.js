@@ -36,7 +36,8 @@ export const setUserLocals = (req, res, next) => {
             role: req.user.role
         }
         : null;
-    res.locals.dashboardUrl = req.user?.role === 'admin'
+    res.locals.isAdmin = isAdmin(req.user);
+    res.locals.dashboardUrl = isAdmin(req.user)
         ? '/admin-dashboard'
         : '/dashboard';
     return next();
@@ -48,7 +49,10 @@ export const noStore = (req, res, next) => {
 };
 
 const isLoggedIn = (req) => Boolean(req.user);
-const hasRole = (req, role) => req.user.role === role;
+export const isAdmin = (user) => user?.role === 'admin';
+const hasRole = (req, role) => role === 'admin'
+    ? isAdmin(req.user)
+    : req.user.role === role;
 
 const unauthenticatedError = {
     error: {
@@ -102,6 +106,6 @@ export const requirePageRole = (role) => (req, res, next) => {
     return next();
 };
 
-export const userDashboardUrl = (user) => user?.role === 'admin'
+export const userDashboardUrl = (user) => isAdmin(user)
     ? '/admin-dashboard'
     : '/dashboard';

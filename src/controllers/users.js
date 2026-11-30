@@ -1,5 +1,5 @@
 import { createUser, findUserByEmail, verifyPassword } from '../models/users.js';
-import { userDashboardUrl } from '../middleware/auth.js';
+import { isAdmin, userDashboardUrl } from '../middleware/auth.js';
 
 const passwordMeetsRequirements = (password) => (
     typeof password === 'string'
@@ -128,11 +128,14 @@ const logout = (req, res, next) => {
 };
 
 const renderAdminDashboard = (req, res) => {
-    return res.render('admin-dashboard', { title: 'Welcome to the Admin Dashboard!' });
+    return res.render('admin-dashboard', {
+        title: 'Admin Dashboard',
+        displayName: req.user.displayName?.trim() || req.user.email
+    });
 };
 
 const userDashboardPage = (req, res) => {
-    if (req.user.role === 'admin') {
+    if (isAdmin(req.user)) {
         return res.redirect('/admin-dashboard');
     }
     return res.render('dashboard', {
