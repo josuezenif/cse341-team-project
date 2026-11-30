@@ -532,36 +532,38 @@ router.get("/ticket-classes", (req, res, next) => {
 
 /**
  * @swagger
- * /api/users:
+ * /api/users/me:
  *   get:
- *     summary: get an User Record
- *     tags:[Users]
- *     parameters:
+ *     summary: Get the current user's record
+ *     tags: [Users]
  *     responses:
- * 
  *       200:
- *         description: List of users with role information is provided.
+ *         description: User record returned successfully.
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Users'
+ *               $ref: '#/components/schemas/Users'
+ *       401:
+ *         description: User not signed-in.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
  *       500:
- *         description: Internal service error while retrieving ticket classes.
+ *         description: Internal service error.
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/ApiError'      
+ *               $ref: '#/components/schemas/ApiError'
  */
 router.get('/users/me', requireApiLogin, getMyUser);
 
 /**
  * @swagger
- * /api/users:
+ * /api/users/all:
  *   get:
  *     summary: get all User Records
- *     tags:[Users]
+ *     tags: [Users]
  *     responses:
  *       200:
  *         description: List of users with role information is provided.
@@ -571,6 +573,18 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *               type: array
  *               items:
  *                 $ref: '#/components/schemas/Users'
+ *       401:
+ *         description: User not signed-in.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       403:
+ *         description: User not authorized for resource.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
  *       500:
  *         description: Internal service error while retrieving ticket classes.
  *         content:
@@ -580,17 +594,41 @@ router.get('/users/me', requireApiLogin, getMyUser);
  */
 router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList);
 
-
 /**
  * @swagger
- * /api/users:
+ * /api/users/edit/{id}:
  *   put:
  *     summary: update an User Record
- *     tags:[Users]
+ *     tags: [Users]
  *     parameters:
- *      
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The user's ID
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Leeroy
+ *               email:
+ *                 type: string
+ *                 example: example@email.com
+ *               password:
+ *                 type: string
+ *                 example: Passwords-are-h@sh3d-example
+ *               role:
+ *                 type: string
+ *                 format: date
+ *                 example: "customer"
  *     responses:
- *       201:
+ *       200:
  *         description: User Successfuly Updated
  *         content:
  *           application/json:
@@ -599,11 +637,23 @@ router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList)
  *               items:
  *                 $ref: '#/components/schemas/Users'
  *       400:
- *         description: A required field is missing or invalid
+ *         description: bad request, there is only name, email, password, and role fields.
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/ApiError' 
+ *               $ref: '#/components/schemas/Users'
+ *       401:
+ *         description: User not signed-in.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       403:
+ *         description: User not authorized for resource.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
  *       404:
  *         description: User Not Found.
  *         content:
@@ -619,15 +669,19 @@ router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList)
  */
 router.put('/users/edit/:id', requireApiLogin, UpdateUserHandler);
 
-
 /**
  * @swagger
- * /api/users:
+ * /api/users/delete/{id}:
  *   delete:
  *     summary: remove an User Record
- *     tags:[Users]
+ *     tags: [Users]
  *     parameters:
- *      
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The user's ID
+ *         schema:
+ *           type: string    
  *     responses:
  *       204:
  *         description: User Successfully Deleted
@@ -637,6 +691,18 @@ router.put('/users/edit/:id', requireApiLogin, UpdateUserHandler);
  *               type: array
  *               items:
  *                 $ref: '#/components/schemas/Users'
+ *       401:
+ *         description: User not signed-in.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       403:
+ *         description: User not authorized for resource.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users' 
  *       404:
  *         description: User Not Found.
  *         content:

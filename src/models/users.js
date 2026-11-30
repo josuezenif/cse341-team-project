@@ -45,13 +45,16 @@ const updateUser = async (userId, updates) => {
 
     const user = User.findByIdAndUpdate(userId,changes, {
     returnDocument: "after",
-    runValidators: true,
-    select: "-passwordHash",
+    runValidators: true
   }).populate("role", "name");
     return user;
 };
 
-const removeUser = async (id) => User.findByIdAndDelete(id);
+const removeUser = async (id) => {
+    const user = findUserById(id);
+    User.findByIdAndDelete(id);
+
+    return user}; //added this due to not realizing that users had their own Id's as well... whoops!
 
 const findUserById = async (id) => User.findById(id).populate('role');
 

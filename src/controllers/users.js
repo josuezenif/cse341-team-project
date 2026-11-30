@@ -193,6 +193,13 @@ const UpdateUserHandler = async (req, res) => {
         id = req.params.id;
         console.log(`Admin update: ${id}`)
     }
+
+    const {_id} = await getAllUsers(); //get list of users id's to test against
+
+    if (id !== _id) {// if no id is present in current users, error 404 is sent
+      return res.status(404).json({ error: "User not found." });
+    }
+
     const body = req.body ?? {};
     const updates = {};
 
@@ -205,7 +212,11 @@ const UpdateUserHandler = async (req, res) => {
     }
 
     if (typeof body.role === "string" && body.role.trim()) {
-      updates.role = body.role.trim();
+      if(req.user.role !== 'admin'){
+        return res.status(403).json({
+          error: "User is not authorized for this action.",
+        });}
+      else{updates.role = body.role.trim();}// forces customers to require admin to change their role
     }
 
     if (typeof body.password === "string" && body.password.trim()) {
@@ -224,11 +235,8 @@ const UpdateUserHandler = async (req, res) => {
     // Add your authorization check here: verify req.user can edit this user ID.
     const user = await updateUser(id, updates);
 
-    if (!user) {
-      return res.status(404).json({ error: "User not found." });
-    }
-
     return res.status(200).json({ user });
+
   } catch (error) {
     console.error("Error updating user:", error);
 
@@ -251,9 +259,14 @@ const removeUserHandler  = async(req,res) => {
         console.log(`Admin delete: ${userId}`)
     }
 
+    const {_id} = await getAllUsers(); //get list of users id's to test against
+
+    if (id !== _id) {// if no id is present in current users, error 404 is sent
+      return res.status(404).json({ error: "User not found." });
+    }
+
     const deletedUser = removeUser(userId);
 
-    if(!deletedUser) return res.status(404).json();
     return res.status(204).json();
 
 };
