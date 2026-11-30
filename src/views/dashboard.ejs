@@ -234,7 +234,8 @@ async function loadUsers(endpoint) {
 
         //console.log("removing user now");
         userItem.remove();
-        //loadUsers(endpoint); // Reload this same view
+        
+        loadUsers(endpoint); // Reload this same view
         console.log(userItem);
       });
 

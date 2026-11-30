@@ -51,8 +51,10 @@ const updateUser = async (userId, updates) => {
 };
 
 const removeUser = async (id) => {
-    const user = findUserById(id);
-    User.findByIdAndDelete(id);
+    const user = await findUserById(id);
+    const removedUser = await User.findByIdAndDelete(id);
+
+    //console.log(user);
 
     return user}; //added this due to not realizing that users had their own Id's as well... whoops!
 

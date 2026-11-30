@@ -197,7 +197,7 @@ const UpdateUserHandler = async (req, res) => {
     const userRecords = await getAllUsers(); //get list of users
     const userIds = userRecords.map((user) => user._id.toString()); // get a list of user Id's to test against
 
-    console.log(userIds); // used for testing if the userRecords mapping of their id's into an arry worked or not
+    //console.log(userIds); // used for testing if the userRecords mapping of their id's into an arry worked or not
 
     if (!userIds.includes(id)) {// if no id is present in current users, error 404 is sent
       return res.status(404).json({ error: "User not found." });
@@ -252,25 +252,28 @@ const UpdateUserHandler = async (req, res) => {
 };
 
 const removeUserHandler  = async(req,res) => {
-    let userId = '';
+    let id = '';
 
     if(req.user.role !== 'admin'){
-        userId = req.user.id;
-        console.log(`User delete: ${userId}`);
+        id = req.user.id;
+        console.log(`User delete: ${id}`);
     } else {
-        userId = req.params.id;
-        console.log(`Admin delete: ${userId}`)
+        id = req.params.id;
+        console.log(`Admin delete: ${id}`)
     }
 
-    const {_id} = await getAllUsers(); //get list of users id's to test against
+    const userRecords = await getAllUsers(); //get list of users
+    const userIds = userRecords.map((user) => user._id.toString()); // get a list of user Id's to test against
 
-    if (id !== _id) {// if no id is present in current users, error 404 is sent
+    //console.log(userIds); // used for testing if the userRecords mapping of their id's into an arry worked or not
+
+    if (!userIds.includes(id)) {// if no id is present in current users, error 404 is sent
       return res.status(404).json({ error: "User not found." });
     }
 
-    const deletedUser = removeUser(userId);
+    const deletedUser = await removeUser(id);
 
-    return res.status(204).json();
+    return res.status(204).json(deletedUser);
 
 };
 
