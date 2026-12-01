@@ -227,5 +227,9 @@ html {
             color: var(--clr-text-muted);
             cursor: not-allowed;
         }
+
+        .filteringData {
+            padding: 20px 0;
+        }
     }
 }

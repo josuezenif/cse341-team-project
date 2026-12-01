@@ -1,4 +1,3 @@
-import railTripsRouter from './trips.js';
 import { trainsApi, trainsPage } from './trains.js';
 import { Router } from 'express';
 import { homePage, aboutPage, testErrorPage } from './index.js';
@@ -15,9 +14,6 @@ router.get('/', homePage);
 
 // About page
 router.get('/about', aboutPage);
-
-// Trips and booking flow
-router.use('/trips', railTripsRouter);
 
 // Dashboard page
 router.get('/dashboard', noStore, requirePageLogin, userDashboardPage);
@@ -39,9 +35,6 @@ router.get('/bookings-admin', noStore, requirePageRole('admin'), bookingsAdminPa
 
 // User admin page
 router.get('/users-admin', noStore, requirePageRole('admin'), usersAdminPage);
-
-// Trains API
-router.get('/api/trains', trainsApi);
 
 // Trips router API
 router.use('/api', apiRouter);
