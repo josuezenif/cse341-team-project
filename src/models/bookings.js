@@ -18,15 +18,29 @@ const createBooking = async (bookingData) => {
 
 const getAllBookings = async () => bookings.find({}).select('-_id').lean();
 
-const getBookingsPage = async ({ page, limit }) => {
+const getBookingsPage = async ({ page, limit, ticketClass, startDate, endDate }) => {
+    const filter = {};
+    if (ticketClass) {
+        filter.ticketClass = ticketClass;
+    }
+    if (startDate || endDate) {
+        filter.createdAt = {};
+        if (startDate) {
+            filter.createdAt.$gte = startDate;
+        }
+        if (endDate) {
+            filter.createdAt.$lt = new Date(endDate.getTime() + 24 * 60 * 60 * 1000);
+        }
+    }
+
     const [bookingPage, totalItems] = await Promise.all([
-        bookings.find({})
+        bookings.find(filter)
             .select('-_id')
             .sort({ createdAt: -1, _id: -1 })
             .skip((page - 1) * limit)
             .limit(limit)
             .lean(),
-        bookings.countDocuments({})
+        bookings.countDocuments(filter)
     ]);
 
     return { bookings: bookingPage, totalItems };
