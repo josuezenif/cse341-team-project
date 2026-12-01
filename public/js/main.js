@@ -74,7 +74,6 @@ const hookTripsCatalog = async () => {
     const previousButton = document.getElementById('trips-prev');
     const nextButton = document.getElementById('trips-next');
     const pageStatus = document.getElementById('trips-page-status');
-    const fragment = document.createDocumentFragment();
 
     if (!tripsList || !template || !regionSelect || !seasonSelect
         || !previousButton || !nextButton || !pageStatus) {
@@ -83,6 +82,7 @@ const hookTripsCatalog = async () => {
 
     let currentPage = 1;
     const loadTrips = async () => {
+        const fragment = document.createDocumentFragment();
         const params = new URLSearchParams({
             page: String(currentPage),
             limit: '10'
