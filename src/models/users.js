@@ -20,10 +20,43 @@ const createUser = async (name, email, password) => {
     return user;
 }
 
-const findUserByEmail = async (email) => {
-    const user = User.findOne({ email: email.trim().toLowerCase() }).populate('role');
+const getAllUsers = async() => {
+    const user = User.find({}).populate('role').lean();
     return user;
 }
+
+const findUserByEmail = async (email) => {
+    const user = User.findOne({ email: email }).populate('role');
+    return user;
+};
+
+const updateUser = async (userId, updates) => {
+    const changes = {...updates };
+
+    if (typeof changes.role === "string") {
+    const roleDoc = await Role.findOne({ name: changes.role });
+
+    if (!roleDoc) {
+      throw new Error("Invalid role");
+    }
+
+        changes.role = roleDoc._id;
+    }
+
+    const user = User.findByIdAndUpdate(userId,changes, {
+    returnDocument: "after",
+    runValidators: true
+  }).populate("role", "name");
+    return user;
+};
+
+const removeUser = async (id) => {
+    const user = await findUserById(id);
+    const removedUser = await User.findByIdAndDelete(id);
+
+    //console.log(user);
+
+    return user}; //added this due to not realizing that users had their own Id's as well... whoops!
 
 const findUserById = async (id) => User.findById(id).populate('role');
 
@@ -32,4 +65,4 @@ const verifyPassword = async (password, passwordHash) => {
     return passwordMatched;
 }
 
-export { createUser, findUserByEmail, findUserById, verifyPassword };
+export { createUser, getAllUsers, findUserByEmail, findUserById, updateUser, removeUser, verifyPassword };

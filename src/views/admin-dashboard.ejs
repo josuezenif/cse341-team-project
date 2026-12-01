@@ -1,10 +1,255 @@
 <%- include('./partials/header') %>
+
+<dialog id="editUserModal">
+    <form id="editUserForm">
+      <label for="name">Full Name:</label>
+      <input id="name" name="name" type="text" autocomplete="name">
+    
+      <label for="email">Email Address:</label>
+      <input id="email" name="email" type="email" autocomplete="email">
+
+      <label for="role">Role:</label>
+      <select id="role" name="role">
+        <option value="customer">Customer</option>
+        <option value="admin">Admin</option>
+      </select>
+    
+      <label for="password">New password:</label>
+      <input
+        type="password" 
+        id="password" 
+        name="password" 
+        placeholder="Create a password"
+        autocomplete="new-password" 
+        minlength="8"
+        pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}" 
+        aria-describedby="password-requirements"
+      >
+    
+      <button type="submit">Save</button>
+      <button type="button" id="cancel">Cancel</button>
+    </form>
+</dialog>
+
 <section class="trains-hero">
-    <h1>Welcome, <%= displayName %>!</h1>
-    <ul>
-        <li><a href="/bookings-admin">Booking admin</a></li>
-        <li><a href="/users-admin">User admin</a></li>
-    </ul>
+    <h1>Dashboard</h1>
+    <p>Welcome, Admin <%= displayName %>!</p>
+
+    <section class="users-catalog" aria-live="polite">
+        <h2>Your Account Details</h2>
+        <section class="users-catalog" aria-live="polite">
+
+            <table id="my-users-list">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Edit</th>
+                        <th scope="col">Remove</th>
+                    </tr>
+                </thead>
+                <tbody id="my-users-rows"></tbody>
+            </table>
+            <p class="trains-state" id="my-users-status">Loading your account details...</p>
+        </section>
+    </section>
+    <p>
+        <a href="/bookings-admin">Booking admin</a>
+        <a href="/users-admin">User admin</a>
+    </p>
 </section>
+
+<section class="trains-catalog" aria-live="polite">
+    <h2>Your bookings</h2>
+    <p class="trains-state" id="my-bookings-status">Loading your bookings...</p>
+    <ul id="my-bookings-list"></ul>
+</section>
+
+
+
+<script>
+    const statusElement = document.getElementById('my-bookings-status');
+    const bookingsList = document.getElementById('my-bookings-list');
+    const showMessage = (message) => {
+        statusElement.textContent = message;
+        statusElement.hidden = false;
+    };
+
+        const addText = (parent, tagName, text) => {
+            const element = document.createElement(tagName);
+            element.textContent = text;
+            parent.appendChild(element);
+            return element;
+        };
+
+    fetch('/api/bookings/me')
+        .then((response) => {
+            if (response.status === 401) {
+                window.location.assign('/login?message=Your%20session%20has%20expired.%20Please%20sign%20in%20again.');
+                return null;
+            }
+            if (!response.ok) {
+                throw new Error('Booking request failed.');
+            }
+            return response.json();
+        })
+        .then((bookings) => {
+            if (bookings === null) {
+                return;
+            }
+            if (bookings.length === 0) {
+                showMessage('You have no bookings yet.');
+                return;
+            }
+
+            statusElement.hidden = true;
+            bookings.forEach((booking) => {
+                const item = document.createElement('li');
+                addText(item, 'h3', `Booking ${booking.id}`);
+                addText(item, 'p', `Trip: ${booking.tripId}`);
+                addText(item, 'p', `Schedule: ${booking.scheduleId}`);
+                addText(item, 'p', `Ticket class: ${booking.ticketClass}`);
+
+                const passengers = document.createElement('ul');
+                booking.passengers.forEach((passenger) => {
+                    addText(
+                        passengers,
+                        'li',
+                        `${passenger.firstName} ${passenger.lastName} (${passenger.email})`
+                    );
+                });
+                item.appendChild(passengers);
+                bookingsList.appendChild(item);
+            });
+        })
+        .catch(() => {
+            showMessage("We couldn't load your bookings. Please try again.");
+        });
+
+
+    const userstatusElement = document.getElementById('my-users-status');
+    const usersList = document.getElementById('my-users-rows');
+    const showUserMessage = (message) => {
+        userstatusElement.textContent = message;
+        userstatusElement.hidden = false;
+    };
+
+    const form = document.querySelector("#editUserForm");
+
+    document.querySelector("#cancel").addEventListener("click", () => {
+        document.getElementById('editUserModal').close();
+    });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        //console.log("submitted updates!");
+
+        const data = Object.fromEntries(new FormData(form));
+        // makes a dictionary of the fields and values.
+
+        for (const key of Object.keys(data)) {
+            if (data[key].trim() === "") delete data[key];
+        }// removes empty fields
+
+        const response = await fetch(`/api/users/edit/${encodeURIComponent(form.dataset.userId)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+
+        if (!response.ok) {
+            // Display an error message in the modal.
+            return;
+        }     
+        document.getElementById('editUserModal').close();
+        loadUsers('/api/users/me');
+    });
+
+async function loadUsers(endpoint) {
+  usersList.replaceChildren();
+
+  try {
+    const response = await fetch(endpoint);
+    if (!response.ok) throw new Error("Could not load users");
+
+    const data = await response.json();
+
+    // /api/users may return an array; /api/users/me may return one object.
+    const users = Array.isArray(data) ? data : data ? [data] : [];
+
+    for (const user of users) {
+      const userId = user.id ?? user._id ?? "";
+      const userItem = document.createElement("tr");
+      userstatusElement.hidden = true;
+      userItem.classList.add("user-card");
+
+      // user data from MongoDB
+      addText(userItem, 'td', user.name ?? '');
+      addText(userItem, 'td', user.email ?? '');
+      addText(userItem, 'td', user.role.name ?? '');
+      
+      // code for making the edit button exist
+      const editCell = document.createElement('td');
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.textContent = 'Edit';
+      editButton.classList.add("edit");
+      editButton.dataset.userId = userId;
+      
+      editButton.addEventListener("click", async (e) => {
+        const button = e.currentTarget;
+        const userId = button.dataset.userId;
+        console.log(`Edit button clicked for user: ${userId}`)
+
+      form.dataset.userId = event.currentTarget.dataset.userId;
+
+      form.elements.name.value = user.name ?? "";
+      form.elements.email.value = user.email ?? "";
+      form.elements.role.value = user.role?.name?.toLowerCase() ?? "customer";
+      form.elements.password.value = ""; // Don’t fetch or autofill a password.   
+
+      document.getElementById('editUserModal').showModal();
+    });    
+
+      editCell.appendChild(editButton);
+      userItem.appendChild(editCell);
+      
+      const removeCell = document.createElement("td");
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "X";
+      deleteButton.dataset.userId = userId;
+
+      deleteButton.addEventListener("click", async () => {
+        const response = await fetch(
+          `/api/users/delete/${encodeURIComponent(userId)}`,
+          { method: "DELETE" }
+        );
+
+        if (!response.ok) {
+          showUserMessage("Could not delete the account.");
+          return;
+        }
+
+        //console.log("removing user now");
+        userItem.remove();
+        
+        loadUsers(endpoint); // Reload this same view
+        console.log(userItem);
+      });
+
+      removeCell.appendChild(deleteButton);
+      userItem.appendChild(removeCell);
+      usersList.appendChild(userItem);
+    }
+
+  } catch {
+    showUserMessage("We couldn't load user details. Please try again.");
+  }
+};
+
+loadUsers('/api/users/me');
+</script>
 
 <%- include('./partials/footer') %>
