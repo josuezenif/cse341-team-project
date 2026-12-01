@@ -51,7 +51,7 @@ const hookTrainsCatalog = async () => {
         }
 
         const payload = await response.json();
-        const trains = payload.trains || [];
+        const trains = payload.data || [];
         const fragment = document.createDocumentFragment();
 
         trains.forEach((train) => {
@@ -87,6 +87,103 @@ const hookTrainsCatalog = async () => {
         }
     }
 };
+
+function getPowerSourceFromURL() {
+    const params = new URLSearchParams(window.location.search);
+
+    return params.get("powerSource") || "";
+}
+
+// Changing URL for trains filtering
+const hookPowerSourceSorter = async () => {
+    const powerSourceSelect = document.getElementById('powerSource');
+
+    powerSourceSelect.addEventListener("change", () => {
+
+        const params = new URLSearchParams(window.location.search);
+        const powerSource = powerSourceSelect.value;
+
+        if (powerSource) {
+            params.set("powerSource", powerSource);
+        }
+
+        else {
+            params.delete("powerSource");
+        }
+
+        const newURL = `${window.location.pathname}?${params.toString()}`;
+
+        window.history.pushState({}, "", newURL);
+
+        fetchTrains();
+    });
+}
+
+async function fetchTrains() {
+
+    // Rendering trains after calling new url search
+    const listEl = document.getElementById('trains-list');
+    const powerSourceSelect = document.getElementById('powerSource');
+    const templateEl = document.getElementById('train-card-template');
+    const loadingEl = document.getElementById('trains-loading');
+    const errorEl = document.getElementById('trains-error');
+
+    powerSourceSelect.value = getPowerSourceFromURL();
+
+    const powerSource = powerSourceSelect.value;
+
+    const params = new URLSearchParams();
+
+    if (powerSource) {
+        params.set('powerSource', powerSource);
+    }
+
+    try {
+        const response = await fetch(`/api/trains?${params}`);
+
+        if (!response.ok) {
+            throw new Error(`Failed to load trains (${response.status})`);
+        }
+
+        const payload = await response.json();
+        const trains = payload.data || [];
+        const fragment = document.createDocumentFragment();
+
+        trains.forEach((train) => {
+            const card = templateEl.content.cloneNode(true);
+            const imageEl = card.querySelector('[data-field="image"]');
+
+            imageEl.src = train.imageUrl;
+            imageEl.alt = train.imageAlt || `${train.name} train`;
+
+            card.querySelector('[data-field="name"]').textContent = train.name;
+            card.querySelector('[data-field="operator"]').textContent = train.operator;
+            card.querySelector('[data-field="type"]').textContent = train.type;
+            card.querySelector('[data-field="speed"]').textContent = `${train.maxSpeedKmh} km/h`;
+            card.querySelector('[data-field="seats"]').textContent = `${train.capacity} seats`;
+            card.querySelector('[data-field="power"]').textContent = train.powerSource;
+            card.querySelector('[data-field="description"]').textContent = train.description;
+            card.querySelector('[data-field="best-for"]').textContent = train.bestFor;
+
+            fragment.appendChild(card);
+        });
+
+        listEl.replaceChildren(fragment);
+        if (loadingEl) {
+            loadingEl.hidden = true;
+        }
+    }
+
+    catch (error) {
+        if (loadingEl) {
+            loadingEl.hidden = true;
+        }
+        if (errorEl) {
+            errorEl.hidden = false;
+            errorEl.textContent = 'Unable to load trains right now. Please try again in a moment.';
+        }
+    }
+}
 
 const hookTripsCatalog = async () => {
     const tripsList = document.getElementById('trips-list');
@@ -186,38 +283,32 @@ const hookStationDetails = () => {
     });
 };
 
-const hookBookingsCatalog = async () => {
+const hookBookingsCatalog = () => {
     const listEl = document.getElementById('bookings-list');
     const templateEl = document.getElementById('booking-card-template');
     const loadingEl = document.getElementById('bookings-loading');
     const emptyEl = document.getElementById('bookings-empty');
     const errorEl = document.getElementById('bookings-error');
+    const paginationEl = document.getElementById('bookings-pagination');
+    const previousEl = document.getElementById('bookings-previous');
+    const nextEl = document.getElementById('bookings-next');
+    const pageEl = document.getElementById('bookings-page');
+    const summaryEl = document.getElementById('bookings-summary');
 
-    if (!listEl || !templateEl) {
+    if (!listEl || !templateEl || !paginationEl || !previousEl || !nextEl) {
         return;
     }
 
-    try {
-        const response = await fetch('/api/bookings');
-        if (!response.ok) {
-            throw new Error(`Failed to load bookings (${response.status})`);
-        }
+    let activeRequest = 0;
+    let currentPagination = null;
 
-        const bookings = await response.json();
-        if (!Array.isArray(bookings)) {
-            throw new Error('The bookings response was not a list.');
-        }
+    const updatePageUrl = (page, mode) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('page', page);
+        window.history[mode === 'push' ? 'pushState' : 'replaceState']({}, '', url);
+    };
 
-        if (loadingEl) {
-            loadingEl.hidden = true;
-        }
-        if (bookings.length === 0) {
-            if (emptyEl) {
-                emptyEl.hidden = false;
-            }
-            return;
-        }
-
+    const renderBookings = (bookings) => {
         const fragment = document.createDocumentFragment();
         bookings.forEach((booking) => {
             const card = templateEl.content.cloneNode(true);
@@ -243,21 +334,109 @@ const hookBookingsCatalog = async () => {
         });
 
         listEl.replaceChildren(fragment);
-    } catch (error) {
-        if (loadingEl) {
+    };
+
+    const loadPage = async (page) => {
+        const requestId = ++activeRequest;
+        loadingEl.hidden = false;
+        emptyEl.hidden = true;
+        errorEl.hidden = true;
+        previousEl.disabled = true;
+        nextEl.disabled = true;
+        paginationEl.hidden = true;
+
+        try {
+            const response = await fetch(`/api/bookings?page=${page}&limit=10`);
+            if (!response.ok) {
+                throw new Error(`Failed to load bookings (${response.status})`);
+            }
+
+            const payload = await response.json();
+            if (!Array.isArray(payload.data) || !payload.pagination) {
+                throw new Error('The bookings response was invalid.');
+            }
+            if (requestId !== activeRequest) {
+                return;
+            }
+
+            const { pagination } = payload;
+            if (pagination.totalPages >= 1 && page > pagination.totalPages) {
+                updatePageUrl(pagination.totalPages, 'replace');
+                loadPage(pagination.totalPages);
+                return;
+            }
+
+            currentPagination = pagination;
+            updatePageUrl(pagination.page, 'replace');
             loadingEl.hidden = true;
-        }
-        if (errorEl) {
+            listEl.replaceChildren();
+
+            if (pagination.totalPages === 0) {
+                emptyEl.hidden = false;
+                return;
+            }
+
+            renderBookings(payload.data);
+            pageEl.textContent = `Page ${pagination.page} of ${pagination.totalPages}`;
+            const firstItem = (pagination.page - 1) * pagination.limit + 1;
+            const lastItem = Math.min(
+                pagination.page * pagination.limit,
+                pagination.totalItems
+            );
+            summaryEl.textContent =
+                `Showing ${firstItem}-${lastItem} of ${pagination.totalItems}`;
+            paginationEl.hidden = false;
+            previousEl.disabled = pagination.page <= 1;
+            nextEl.disabled = pagination.page >= pagination.totalPages;
+        } catch (error) {
+            if (requestId !== activeRequest) {
+                return;
+            }
+            console.error('Unable to retrieve bookings:', error);
+            loadingEl.hidden = true;
             errorEl.hidden = false;
-            errorEl.textContent = 'Unable to load bookings right now. Please try again in a moment.';
+            errorEl.textContent = "We couldn't load the bookings. Please try again.";
+            if (currentPagination) {
+                paginationEl.hidden = false;
+                previousEl.disabled = currentPagination.page <= 1;
+                nextEl.disabled = currentPagination.page >= currentPagination.totalPages;
+            }
         }
-    }
+    };
+
+    const getPageFromUrl = () => {
+        const pages = new URL(window.location.href).searchParams.getAll('page');
+        if (pages.length !== 1 || !/^\d+$/.test(pages[0])) {
+            return 1;
+        }
+        const page = Number(pages[0]);
+        return Number.isSafeInteger(page) && page >= 1 ? page : 1;
+    };
+
+    previousEl.addEventListener('click', () => {
+        if (currentPagination && currentPagination.page > 1) {
+            const page = currentPagination.page - 1;
+            updatePageUrl(page, 'push');
+            loadPage(page);
+        }
+    });
+    nextEl.addEventListener('click', () => {
+        if (currentPagination && currentPagination.page < currentPagination.totalPages) {
+            const page = currentPagination.page + 1;
+            updatePageUrl(page, 'push');
+            loadPage(page);
+        }
+    });
+    window.addEventListener('popstate', () => loadPage(getPageFromUrl()));
+
+    loadPage(getPageFromUrl());
 };
 
 document.addEventListener('DOMContentLoaded', () => {
     hookRegionSorter();
     hookSeasonSorter();
     hookTrainsCatalog();
+    hookPowerSourceSorter();
     hookTripsCatalog();
     hookStationDetails();
     hookBookingsCatalog();

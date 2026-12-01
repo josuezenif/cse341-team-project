@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcrypt';
 import app from '../app.js';
-import { createBooking } from '../src/models/bookings.js';
+import bookings from '../src/models/schemas/bookings.js';
 import { Role } from '../src/models/schemas/roles.js';
 import { User } from '../src/models/schemas/users.js';
 
@@ -16,7 +16,7 @@ const createAccount = async ({ name, email, role = 'customer' }) => {
   });
 };
 
-const createBookingFor = async (id, email) => createBooking({
+const createBookingFor = async (id, email) => bookings.collection.insertOne({
   id,
   passengers: [{
     firstName: 'Passenger <b>One</b>',
@@ -48,6 +48,9 @@ describe('Dashboard and role-aware access', () => {
     const allBookings = await agent.get('/api/bookings');
     expect(allBookings.status).toBe(401);
     expect(allBookings.body.error.code).toBe('UNAUTHENTICATED');
+
+    const home = await agent.get('/');
+    expect(home.text).not.toContain('href="/bookings">Bookings</a>');
   });
 
   test('a standard user sees only matching bookings and is denied admin resources', async () => {
@@ -71,8 +74,8 @@ describe('Dashboard and role-aware access', () => {
     expect(dashboard.status).toBe(200);
     expect(dashboard.headers['cache-control']).toContain('no-store');
     expect(dashboard.text).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
-    expect(dashboard.text).toContain('href="/bookings-admin"');
-    expect(dashboard.text).toContain('href="/users-admin"');
+    expect(dashboard.text).not.toContain('href="/bookings-admin"');
+    expect(dashboard.text).not.toContain('href="/users-admin"');
     expect(dashboard.text).not.toContain('matched-booking');
 
     const myBookings = await agent.get('/api/bookings/me?email=other@example.com');
@@ -91,6 +94,7 @@ describe('Dashboard and role-aware access', () => {
     const header = await agent.get('/');
     expect(header.text).toContain('href="/dashboard">Dashboard</a>');
     expect(header.text).toContain('href="/logout">Logout</a>');
+    expect(header.text).not.toContain('href="/bookings">Bookings</a>');
     expect(header.text).not.toContain('href="/login">Login</a>');
     expect((await agent.get('/login')).headers.location).toBe('/dashboard');
     expect((await agent.get('/register')).headers.location).toBe('/dashboard');
@@ -113,8 +117,16 @@ describe('Dashboard and role-aware access', () => {
     const dashboard = await agent.get('/dashboard');
     expect(dashboard.status).toBe(302);
     expect(dashboard.headers.location).toBe('/admin-dashboard');
+
+    const adminDashboard = await agent.get('/admin-dashboard');
+    expect(adminDashboard.status).toBe(200);
+    expect(adminDashboard.text).toContain('Welcome, Admin!');
+    expect(adminDashboard.text).toContain('href="/bookings-admin">Booking admin</a>');
+    expect(adminDashboard.text).toContain('href="/users-admin">User admin</a>');
+
     const home = await agent.get('/');
     expect(home.text).toContain('href="/admin-dashboard">Dashboard</a>');
+    expect(home.text).toContain('href="/bookings">Bookings</a>');
   });
 
   test('login validation and invalid credentials use the specified messages', async () => {

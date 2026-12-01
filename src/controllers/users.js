@@ -128,13 +128,14 @@ const logout = (req, res, next) => {
 };
 
 const renderAdminDashboard = (req, res) => {
-    return res.render('admin-dashboard', { 
-        title: 'Welcome to the Admin Dashboard!', 
-        displayName: req.user.displayName?.trim() || req.user.email});
+    return res.render('admin-dashboard', {
+        title: 'Admin Dashboard',
+        displayName: req.user.displayName?.trim() || req.user.email
+    });
 };
 
 const userDashboardPage = (req, res) => {
-    if (req.user.role === 'admin') {
+    if (isAdmin(req.user)) {
         return res.redirect('/admin-dashboard');
     }
     return res.render('dashboard', {

@@ -78,6 +78,7 @@ const bookingsSchema = new mongoose.Schema(
 );
 
 bookingsSchema.index({ 'passengers.email': 1 });
+bookingsSchema.index({ createdAt: -1 });
 
 const bookings = mongoose.model('bookings', bookingsSchema);
 
