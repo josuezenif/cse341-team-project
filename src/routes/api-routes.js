@@ -8,6 +8,8 @@ import {
   getBookingByIdHandler,
   getMyBookings
 } from "../controllers/bookings.js";
+import { getAllTicketClassesHandler, getTicketClassesForDayHandler } from "../controllers/ticket-classes.js";
+import { getTrainsPaginated } from "../controllers/trains.js";
 
 const router = express.Router();
 
@@ -191,6 +193,140 @@ const router = express.Router();
  *               type: string
  *             message:
  *               type: string
+ * 
+ *     TicketClass:
+ *       type: object
+ *       properties:
+ *         class:
+ *           type: string
+ *           example: standard
+ *         name:
+ *           type: string
+ *           example: Standard Class
+ *         pricePerKm:
+ *           type: number
+ *           example: 0.5
+ *         amenities:
+ *           type: array
+ *           items:
+ *             type: string
+ *         description:
+ *           type: string
+ *         available:
+ *           type: boolean
+ *           example: true
+ *     Train:
+ *       type: object
+ *       required: [id, name, operator, type, maxSpeedKmh, capacity, powerSource]
+ *       properties:
+ *         _id:
+ *           type: string
+ *           description: MongoDB document ID
+ *         id:
+ *           type: string
+ *           example: nozomi
+ *         name:
+ *           type: string
+ *           example: Nozomi
+ *         operator:
+ *           type: string
+ *           example: JR Central
+ *         imageUrl:
+ *           type: string
+ *         imageAlt:
+ *           type: string
+ *         type:
+ *           type: string
+ *           example: Shinkansen
+ *         maxSpeedKmh:
+ *           type: number
+ *           example: 300
+ *         capacity:
+ *           type: integer
+ *           example: 1323
+ *         powerSource:
+ *           type: string
+ *           example: Electric
+ *         bestFor:
+ *           type: string
+ *         description:
+ *           type: string
+ *         createdAt:
+ *           type: string
+ *           format: date-time
+ *         updatedAt:
+ *           type: string
+ *           format: date-time
+ *     Pagination:
+ *       type: object
+ *       required: [page, limit, totalItems, totalPages, hasNextPage, hasPreviousPage]
+ *       properties:
+ *         page:
+ *           type: integer
+ *           example: 1
+ *         limit:
+ *           type: integer
+ *           example: 10
+ *         totalItems:
+ *           type: integer
+ *           example: 24
+ *         totalPages:
+ *           type: integer
+ *           example: 3
+ *         hasNextPage:
+ *           type: boolean
+ *           example: true
+ *         hasPreviousPage:
+ *           type: boolean
+ *           example: false
+ *     PaginatedTrains:
+ *       type: object
+ *       required: [data, pagination]
+ *       properties:
+ *         data:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/Train'
+ *         pagination:
+ *           $ref: '#/components/schemas/Pagination'
+ *    
+ */
+
+/**
+ * @swagger
+ * /api/ticket-classes:
+ *   get:
+ *     summary: Get all ticket classes or filter by weekday
+ *     tags: [Ticket Classes]
+ *     parameters:
+ *       - in: query
+ *         name: day
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+ *         description: Filter ticket classes by weekday.
+ *     responses:
+ *       200:
+ *         description: List of ticket classes with availability information when a weekday is provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/TicketClass'
+ *       400:
+ *         description: Invalid weekday provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
  */
 
 /**
@@ -272,6 +408,78 @@ router.get('/trips/:_id', getTripByIdHandler);
 
 /**
  * @swagger
+ * /api/trains:
+ *   get:
+ *     summary: Get a paginated list of trains
+ *     tags: [Trains]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number to retrieve.
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of trains per page. Maximum 50.
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         description: Field used to sort the trains.
+ *         schema:
+ *           type: string
+ *           enum: [name, type, powerSource]
+ *           default: name
+ *       - in: query
+ *         name: order
+ *         required: false
+ *         description: Sort direction. Use desc for descending order; ascending order is the default.
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *     responses:
+ *       200:
+ *         description: A paginated list of trains
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PaginatedTrains'
+ *       400:
+ *         description: Invalid pagination or sort parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 errors:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       field:
+ *                         type: string
+ *                       message:
+ *                         type: string
+ *       500:
+ *         description: Internal service error while retrieving trains
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.get('/trains', getTrainsPaginated);
+
+/**
+ * @swagger
  * /api/stations:
  *   get:
  *     summary: Get all stations
@@ -329,47 +537,118 @@ router.get('/stations/:id', getStationById);
  * @swagger
  * /api/bookings:
  *   get:
- *     summary: Get all bookings
+ *     summary: Get a paginated list of bookings
  *     tags: [Bookings]
+ *     security:
+ *       - sessionCookie: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         description: Page number, starting at 1.
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of bookings per page.
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
  *     responses:
  *       200:
- *         description: A list of bookings
+ *         description: Bookings ordered newest first, with pagination metadata.
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Booking'
+ *               type: object
+ *               required: [data, pagination]
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Booking'
+ *                 pagination:
+ *                   type: object
+ *                   required: [page, limit, totalItems, totalPages]
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     totalItems:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
  *             example:
- *               - id: JR8K2M4P1
- *                 passengers:
- *                   - firstName: Alex
- *                     lastName: Smith
- *                     email: alex@example.com
- *                     phone: "+81 90-1234-5678"
- *                 scheduleId: "1"
- *                 tripId: alpine-panorama
- *                 ticketClass: standard
- *                 selectedDay: monday
- *                 createdAt: "2026-11-18T12:00:00.000Z"
+ *               data:
+ *                 - id: JR8K2M4P1
+ *                   passengers:
+ *                     - firstName: Alex
+ *                       lastName: Smith
+ *                       email: alex@example.com
+ *                       phone: "+81 90-1234-5678"
+ *                   scheduleId: "1"
+ *                   tripId: alpine-panorama
+ *                   ticketClass: standard
+ *                   selectedDay: monday
+ *                   createdAt: "2026-11-18T12:00:00.000Z"
+ *               pagination:
+ *                 page: 1
+ *                 limit: 10
+ *                 totalItems: 53
+ *                 totalPages: 6
+ *       400:
+ *         description: Invalid page or limit parameter.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *             examples:
+ *               invalidPage:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: page must be a whole number of 1 or more.
+ *               invalidLimit:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: limit must be a whole number between 1 and 50.
  *       401:
- *         description: Authentication required
+ *         description: You must be signed in to access this resource.
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
+ *             example:
+ *               error:
+ *                 code: UNAUTHENTICATED
+ *                 message: You must be signed in to access this resource.
  *       403:
- *         description: Administrator access required
+ *         description: You do not have permission to access this page.
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
+ *             example:
+ *               error:
+ *                 code: FORBIDDEN
+ *                 message: You do not have permission to access this page.
  *       500:
- *         description: Internal service error while retrieving bookings
+ *         description: Something went wrong. Please try again later.
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
+ *             example:
+ *               error:
+ *                 code: INTERNAL_ERROR
+ *                 message: Something went wrong. Please try again later.
  *   post:
  *     summary: Create a booking
  *     tags: [Bookings]
@@ -487,5 +766,13 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *               $ref: '#/components/schemas/ApiError'
  */
 router.get('/bookings/:bookingId', getBookingByIdHandler);
+
+router.get("/ticket-classes", (req, res, next) => {
+  if (req.query.day !== undefined) {
+    return getTicketClassesForDayHandler(req, res, next);
+  }
+
+  return getAllTicketClassesHandler(req, res, next);
+});
 
 export { router };

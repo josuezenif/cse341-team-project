@@ -7,9 +7,15 @@
 
 <section class="trains-catalog" aria-live="polite">
     <p class="trains-state" id="bookings-loading">Loading bookings...</p>
-    <p class="trains-state" id="bookings-empty" hidden>No bookings have been made yet.</p>
+    <p class="trains-state" id="bookings-empty" hidden>No bookings found.</p>
     <p class="trains-state trains-error" id="bookings-error" role="alert" hidden></p>
     <div class="trains-grid" id="bookings-list"></div>
+    <nav id="bookings-pagination" aria-label="Bookings pages" hidden>
+        <button type="button" id="bookings-previous" disabled>Previous</button>
+        <span id="bookings-page"></span>
+        <span id="bookings-summary"></span>
+        <button type="button" id="bookings-next" disabled>Next</button>
+    </nav>
 
     <template id="booking-card-template">
         <a class="booking-card-link" data-field="link" href="#">

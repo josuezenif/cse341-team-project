@@ -2,15 +2,51 @@ import { getDb } from '../db/connect.js';
 import { generateBookingId } from '../includes/helpers.js';
 import {
     createBooking,
-    getAllBookings as findAllBookings,
+    getBookingsPage,
     getBookingById,
     getBookingsByPassengerEmail
 } from '../models/bookings.js';
+import { getTicketClassesForDay } from '../models/ticket-classes.js';
 
 const getAllBookings = async (req, res) => {
+    const pageValue = req.query.page === undefined ? '1' : req.query.page;
+    const limitValue = req.query.limit === undefined ? '10' : req.query.limit;
+    const page = typeof pageValue === 'string' && /^\d+$/.test(pageValue)
+        ? Number(pageValue)
+        : NaN;
+    const limit = typeof limitValue === 'string' && /^\d+$/.test(limitValue)
+        ? Number(limitValue)
+        : NaN;
+
+    if (!Number.isSafeInteger(page) || page < 1) {
+        return res.status(400).json({
+            error: {
+                code: 'VALIDATION_ERROR',
+                message: 'page must be a whole number of 1 or more.'
+            }
+        });
+    }
+
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+        return res.status(400).json({
+            error: {
+                code: 'VALIDATION_ERROR',
+                message: 'limit must be a whole number between 1 and 50.'
+            }
+        });
+    }
+
     try {
-        const allBookings = await findAllBookings();
-        return res.status(200).json(allBookings);
+        const { bookings, totalItems } = await getBookingsPage({ page, limit });
+        return res.status(200).json({
+            data: bookings,
+            pagination: {
+                page,
+                limit,
+                totalItems,
+                totalPages: Math.ceil(totalItems / limit)
+            }
+        });
     } catch (error) {
         console.error('Error fetching bookings:', error);
         return res.status(500).json({
@@ -134,6 +170,38 @@ const bookingFormPage = async (req, res) => {
 
 const processBookingRequest = async (req, res) => {
     try {
+        const db = getDb();
+
+        const schedule = await db.collection('schedules').findOne({
+            id: Number(req.body.scheduleId)
+        });
+
+        if (!schedule || !schedule.status) {
+            return res.status(400).type('text').send(
+                'The selected schedule is unavailable.'
+            );
+        }
+
+        const selectedDay = req.body.selectedDay?.trim().toLowerCase();
+
+        if (!schedule.daysOfWeek.includes(selectedDay)) {
+            return res.status(400).type('text').send(
+                'The selected day is not available for this schedule.'
+            );
+        }
+
+        const ticketClasses = await getTicketClassesForDay(selectedDay);
+
+        const selectedClass = ticketClasses.find(
+            (ticket) => ticket.class === req.body.ticketClass
+        );
+
+        if (!selectedClass || !selectedClass.available) {
+            return res.status(400).type('text').send(
+                'The selected ticket class is unavailable for this day.'
+            );
+        }
+
         const booking = await createBooking({
             ...req.body,
             id: generateBookingId()
