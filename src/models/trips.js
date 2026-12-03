@@ -4,12 +4,11 @@ import { getDb } from "../db/connect.js";
 const getAllTrips = async ({
     filter = {},
     skip = 0,
-    limit = 10,
-    sort = { name: 1 }
+    limit = 10
 } = {}) => {
     const [data, totalItems] = await Promise.all([
-        trips.find(filter).sort(sort).skip(skip).limit(limit).lean(),
-        trips.countDocuments(filter)
+        Trips.find(filter).sort({ name: 1 }).skip(skip).limit(limit).lean(),
+        Trips.countDocuments(filter)
     ]);
 
     return { data, totalItems };

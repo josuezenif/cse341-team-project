@@ -1,5 +1,5 @@
-import { createUser, findUserByEmail, verifyPassword } from '../models/users.js';
-import { isAdmin, userDashboardUrl } from '../middleware/auth.js';
+import { createUser, findUserByEmail, findUserById, getAllUsers, updateUser, removeUser, verifyPassword } from '../models/users.js';
+import { userDashboardUrl, isAdmin } from '../middleware/auth.js';
 
 const passwordMeetsRequirements = (password) => (
     typeof password === 'string'
@@ -140,11 +140,145 @@ const userDashboardPage = (req, res) => {
     }
     return res.render('dashboard', {
         title: 'Dashboard',
-        displayName: req.user.displayName?.trim() || req.user.email
+        displayName: req.user.displayName?.trim() || req.user.email,
     });
 };
 
-const usersAdminPage = (req, res) => res.render('users-admin', { title: 'User Admin' });
+const usersAdminPage = (req, res) => {
+    return res.render('users-admin', {
+        title: 'User Admin',
+        displayName: req.user.displayName?.trim(),
+        email: req.user.email,
+        role: req.user.role
+    });
+};
+
+const getMyUser = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const user = await findUserById(userId);
+        return res.status(200).json(user);
+    } catch (error) {
+        console.error('Error fetching my user details:', error);
+        return res.status(500).json({
+            error: {
+                code: 'INTERNAL_ERROR',
+                message: 'Something went wrong. Please try again later.'
+            }
+        });
+    }
+};
+
+const getUsersList = async (req, res) => {
+    try {
+        const user = await getAllUsers();
+        return res.status(200).json(user);
+    } catch (error) {
+        console.error('Error fetching my user details:', error);
+        return res.status(500).json({
+            error: {
+                code: 'INTERNAL_ERROR',
+                message: 'Something went wrong. Please try again later.'
+            }
+        });
+    }
+};
+
+const UpdateUserHandler = async (req, res) => {
+    try {
+        let id = '';
+
+        if (req.user.role !== 'admin') {
+            id = req.user.id;
+            console.log(`User update: ${id}`);
+        } else {
+            id = req.params.id;
+            console.log(`Admin update: ${id}`)
+        }
+
+        const userRecords = await getAllUsers(); //get list of users
+        const userIds = userRecords.map((user) => user._id.toString()); // get a list of user Id's to test against
+
+        //console.log(userIds); // used for testing if the userRecords mapping of their id's into an arry worked or not
+
+        if (!userIds.includes(id)) {// if no id is present in current users, error 404 is sent
+            return res.status(404).json({ error: "User not found." });
+        }
+
+        const body = req.body ?? {};
+        const updates = {};
+
+        if (typeof body.name === "string" && body.name.trim()) {
+            updates.name = body.name.trim();
+        }
+
+        if (typeof body.email === "string" && body.email.trim()) {
+            updates.email = body.email.trim().toLowerCase();
+        }
+
+        if (typeof body.role === "string" && body.role.trim()) {
+            if (req.user.role !== 'admin' && body.role.trim() === 'admin') {
+                return res.status(403).json({
+                    error: "User is not authorized for this action.",
+                });
+            }
+            else { updates.role = body.role.trim(); }// forces customers to require admin to change their role
+        }
+
+        if (typeof body.password === "string" && body.password.trim()) {
+            if (!passwordMeetsRequirements(body.password)) {
+                return res.status(400).json({
+                    error: "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.",
+                });
+            }
+            updates.password = body.password;
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ error: "No changes provided." });
+        }
+
+        // Add your authorization check here: verify req.user can edit this user ID.
+        const user = await updateUser(id, updates);
+
+        return res.status(200).json({ user });
+
+    } catch (error) {
+        console.error("Error updating user:", error);
+
+        if (error.code === 11000) {
+            return res.status(409).json({ error: "That email is already in use." });
+        }
+
+        return res.status(400).json({ error: "Unable to update user." });
+    }
+};
+
+const removeUserHandler = async (req, res) => {
+    let id = '';
+
+    if (req.user.role !== 'admin') {
+        id = req.user.id;
+        console.log(`User delete: ${id}`);
+    } else {
+        id = req.params.id;
+        console.log(`Admin delete: ${id}`)
+    }
+
+    const userRecords = await getAllUsers(); //get list of users
+    const userIds = userRecords.map((user) => user._id.toString()); // get a list of user Id's to test against
+
+    //console.log(userIds); // used for testing if the userRecords mapping of their id's into an arry worked or not
+
+    if (!userIds.includes(id)) {// if no id is present in current users, error 404 is sent
+        return res.status(404).json({ error: "User not found." });
+    }
+
+    const deletedUser = await removeUser(id);
+
+    return res.status(204).json(deletedUser);
+
+};
 
 export {
     renderRegisterPage,
@@ -154,5 +288,9 @@ export {
     usersAdminPage,
     register,
     login,
-    logout
+    logout,
+    getMyUser,
+    getUsersList,
+    UpdateUserHandler,
+    removeUserHandler
 };

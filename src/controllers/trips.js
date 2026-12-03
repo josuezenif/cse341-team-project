@@ -3,13 +3,14 @@ import { getDb } from "../db/connect.js";
 
 const getAllTripsHandler = async (req, res) => {
     try {
-        const pageValue = req.query.page ?? '1';
-        const limitValue = req.query.limit ?? '10';
+        const pageValue = req.query.page || '1';
+        const limitValue = req.query.limit || '10';
         const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
         const region = typeof req.query.region === 'string' ? req.query.region.trim() : '';
         const season = typeof req.query.season === 'string' ? req.query.season.trim() : '';
         const sortValue = req.query.sort ?? 'name';
         const allowedSortFields = new Set(['name', 'region', 'bestSeason']);
+      
         if (!/^\d+$/.test(pageValue) || Number(pageValue) < 1) {
             return res.status(400).json({ error: 'The page parameter must be a positive integer.' });
         }
@@ -27,6 +28,7 @@ const getAllTripsHandler = async (req, res) => {
         const limit = Number(limitValue);
         const skip = (page - 1) * limit;
         const filter = {};
+      
         if (region && region !== 'all') filter.region = region;
         if (season && season !== 'all') filter.bestSeason = season;
         if (q) {
@@ -45,7 +47,7 @@ const getAllTripsHandler = async (req, res) => {
 
         return res.status(200).json({
             data: result.data,
-            metadata: {
+            pagination: {
                 totalItems: result.totalItems,
                 totalPages,
                 currentPage: page,

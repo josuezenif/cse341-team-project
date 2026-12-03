@@ -9,6 +9,7 @@ import {
   getMyBookings
 } from "../controllers/bookings.js";
 import { getAllTicketClassesHandler, getTicketClassesForDayHandler } from "../controllers/ticket-classes.js";
+import {getMyUser, getUsersList, removeUserHandler, UpdateUserHandler} from "../controllers/users.js";
 import { getTrainsPaginated } from "../controllers/trains.js";
 
 const router = express.Router();
@@ -165,6 +166,9 @@ const router = express.Router();
  *         createdAt:
  *           type: string
  *           format: date-time
+ *     BookingTicketClass:
+ *       type: string
+ *       description: One of the supported booking ticket classes.
  *     DashboardBookingPassenger:
  *       type: object
  *       required: [firstName, lastName, email]
@@ -195,17 +199,6 @@ const router = express.Router();
  *         createdAt:
  *           type: string
  *           format: date-time
- *     ApiError:
- *       type: object
- *       properties:
- *         error:
- *           type: object
- *           properties:
- *             code:
- *               type: string
- *             message:
- *               type: string
- * 
  *     TicketClass:
  *       type: object
  *       properties:
@@ -227,6 +220,18 @@ const router = express.Router();
  *         available:
  *           type: boolean
  *           example: true
+ *     Users:
+ *       type: object
+ *       properties:
+ *         name:
+ *           type: String
+ *           example: "Test-User"
+ *         email:
+ *           type: String
+ *           example: "admin@example.com"
+ *         role:
+ *           type: String
+ *           example: "customer"
  *     Train:
  *       type: object
  *       required: [id, name, operator, type, maxSpeedKmh, capacity, powerSource]
@@ -301,32 +306,55 @@ const router = express.Router();
  *             $ref: '#/components/schemas/Train'
  *         pagination:
  *           $ref: '#/components/schemas/Pagination'
+ *     ApiError:
+ *       type: object
+ *       properties:
+ *         error:
+ *           type: object
+ *           properties:
+ *             code:
+ *               type: string
+ *             message:
+ *               type: string
+ * 
  *    
  */
 
 /**
  * @swagger
- * /api/ticket-classes:
+ * /api/trips:
  *   get:
- *     summary: Get all ticket classes or filter by weekday
- *     tags: [Ticket Classes]
+ *     summary: Get a paginated trip list
+ *     tags: [Trips]
  *     parameters:
  *       - in: query
- *         name: day
- *         required: false
+ *         name: page
  *         schema:
- *           type: string
- *           enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
- *         description: Filter ticket classes by weekday.
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
  *     responses:
  *       200:
- *         description: List of ticket classes with availability information when a weekday is provided.
+ *         description: A paginated list of trips and query metadata
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/TicketClass'
+ *               type: object
+ *               required: [data, metadata]
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Trip'
+ *                 metadata:
+ *                   $ref: '#/components/schemas/TripQueryMetadata'
  *       400:
  *         description: Invalid weekday provided.
  *         content:
@@ -596,6 +624,28 @@ router.get('/stations/:id', getStationById);
  *           minimum: 1
  *           maximum: 50
  *           default: 10
+ *       - in: query
+ *         name: ticketClass
+ *         required: false
+ *         description: Filter by ticket class.
+ *         schema:
+ *           $ref: '#/components/schemas/BookingTicketClass'
+ *       - in: query
+ *         name: startDate
+ *         required: false
+ *         description: Inclusive start of the booking date range in UTC.
+ *         schema:
+ *           type: string
+ *           format: date
+ *           example: "2026-01-31"
+ *       - in: query
+ *         name: endDate
+ *         required: false
+ *         description: Inclusive end of the booking date range in UTC.
+ *         schema:
+ *           type: string
+ *           format: date
+ *           example: "2026-01-31"
  *     responses:
  *       200:
  *         description: Bookings ordered newest first, with pagination metadata.
@@ -640,7 +690,7 @@ router.get('/stations/:id', getStationById);
  *                 totalItems: 53
  *                 totalPages: 6
  *       400:
- *         description: Invalid page or limit parameter.
+ *         description: Invalid pagination or filter parameter.
  *         content:
  *           application/json:
  *             schema:
@@ -656,6 +706,21 @@ router.get('/stations/:id', getStationById);
  *                   error:
  *                     code: VALIDATION_ERROR
  *                     message: limit must be a whole number between 1 and 50.
+ *               invalidTicketClass:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: ticketClass must be one of the supported booking ticket classes.
+ *               invalidDate:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: startDate and endDate must be valid dates in YYYY-MM-DD format.
+ *               reversedDateRange:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: startDate must not be later than endDate.
  *       401:
  *         description: You must be signed in to access this resource.
  *         content:
@@ -804,6 +869,42 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  */
 router.get('/bookings/:bookingId', getBookingByIdHandler);
 
+/**
+ * @swagger
+ * /api/ticket-classes:
+ *   get:
+ *     summary: Get all ticket classes or filter by weekday
+ *     tags: [Ticket Classes]
+ *     parameters:
+ *       - in: query
+ *         name: day
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+ *         description: Filter ticket classes by weekday.
+ *     responses:
+ *       200:
+ *         description: List of ticket classes with availability information when a weekday is provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/TicketClass'
+ *       400:
+ *         description: Invalid weekday provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
 router.get("/ticket-classes", (req, res, next) => {
   if (req.query.day !== undefined) {
     return getTicketClassesForDayHandler(req, res, next);
@@ -811,5 +912,193 @@ router.get("/ticket-classes", (req, res, next) => {
 
   return getAllTicketClassesHandler(req, res, next);
 });
+
+/**
+ * @swagger
+ * /api/users/me:
+ *   get:
+ *     summary: Get the current user's record
+ *     tags: [Users]
+ *     responses:
+ *       200:
+ *         description: User record returned successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       401:
+ *         description: User not signed-in.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       500:
+ *         description: Internal service error.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.get('/users/me', requireApiLogin, getMyUser);
+
+/**
+ * @swagger
+ * /api/users/all:
+ *   get:
+ *     summary: get all User Records
+ *     tags: [Users]
+ *     responses:
+ *       200:
+ *         description: List of users with role information is provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Users'
+ *       401:
+ *         description: User not signed-in.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       403:
+ *         description: User not authorized for resource.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList);
+
+/**
+ * @swagger
+ * /api/users/edit/{id}:
+ *   put:
+ *     summary: update an User Record
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The user's ID
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Leeroy
+ *               email:
+ *                 type: string
+ *                 example: example@email.com
+ *               password:
+ *                 type: string
+ *                 example: Passwords-are-h@sh3d-example
+ *               role:
+ *                 type: string
+ *                 format: date
+ *                 example: "customer"
+ *     responses:
+ *       200:
+ *         description: User Successfuly Updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Users'
+ *       400:
+ *         description: bad request, there is only name, email, password, and role fields.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       401:
+ *         description: User not signed-in.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       403:
+ *         description: User not authorized for resource.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       404:
+ *         description: User Not Found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError' 
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.put('/users/edit/:id', requireApiLogin, UpdateUserHandler);
+
+/**
+ * @swagger
+ * /api/users/delete/{id}:
+ *   delete:
+ *     summary: remove an User Record
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The user's ID
+ *         schema:
+ *           type: string    
+ *     responses:
+ *       204:
+ *         description: User Successfully Deleted
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Users'
+ *       401:
+ *         description: User not signed-in.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       403:
+ *         description: User not authorized for resource.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users' 
+ *       404:
+ *         description: User Not Found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError' 
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.delete("/users/delete/:id", requireApiLogin, removeUserHandler);
 
 export { router };

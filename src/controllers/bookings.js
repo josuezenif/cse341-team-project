@@ -7,8 +7,40 @@ import {
     getBookingsByPassengerEmail
 } from '../models/bookings.js';
 import { getTicketClassesForDay } from '../models/ticket-classes.js';
+import { BOOKING_TICKET_CLASSES } from '../models/booking-constants.js';
+
+const queryParameterIsRepeatedOrNested = (req, name) => (
+    (req.query[name] !== null && typeof req.query[name] === 'object')
+    || Object.keys(req.query).some((key) => key.startsWith(`${name}[`))
+);
+
+const parseCalendarDate = (value) => {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return null;
+    }
+    const date = new Date(`${value}T00:00:00.000Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+        return null;
+    }
+    return date;
+};
 
 const getAllBookings = async (req, res) => {
+    for (const name of ['page', 'limit', 'ticketClass', 'startDate', 'endDate']) {
+        if (queryParameterIsRepeatedOrNested(req, name)) {
+            const message = name === 'ticketClass'
+                ? `ticketClass must be one of: ${BOOKING_TICKET_CLASSES.join(', ')}.`
+                : name === 'startDate' || name === 'endDate'
+                    ? 'startDate and endDate must be valid dates in YYYY-MM-DD format.'
+                    : name === 'page'
+                        ? 'page must be a whole number of 1 or more.'
+                        : 'limit must be a whole number between 1 and 50.';
+            return res.status(400).json({
+                error: { code: 'VALIDATION_ERROR', message }
+            });
+        }
+    }
+
     const pageValue = req.query.page === undefined ? '1' : req.query.page;
     const limitValue = req.query.limit === undefined ? '10' : req.query.limit;
     const page = typeof pageValue === 'string' && /^\d+$/.test(pageValue)
@@ -36,8 +68,51 @@ const getAllBookings = async (req, res) => {
         });
     }
 
+    const ticketClassValue = req.query.ticketClass;
+    const ticketClass = ticketClassValue === undefined
+        ? undefined
+        : BOOKING_TICKET_CLASSES.find(
+            (value) => value.toLowerCase() === ticketClassValue.toLowerCase()
+        );
+    if (ticketClassValue !== undefined && !ticketClass) {
+        return res.status(400).json({
+            error: {
+                code: 'VALIDATION_ERROR',
+                message: `ticketClass must be one of: ${BOOKING_TICKET_CLASSES.join(', ')}.`
+            }
+        });
+    }
+
+    const startDateValue = req.query.startDate;
+    const endDateValue = req.query.endDate;
+    const startDate = startDateValue === undefined ? undefined : parseCalendarDate(startDateValue);
+    const endDate = endDateValue === undefined ? undefined : parseCalendarDate(endDateValue);
+    if ((startDateValue !== undefined && !startDate)
+        || (endDateValue !== undefined && !endDate)) {
+        return res.status(400).json({
+            error: {
+                code: 'VALIDATION_ERROR',
+                message: 'startDate and endDate must be valid dates in YYYY-MM-DD format.'
+            }
+        });
+    }
+    if (startDate && endDate && startDate > endDate) {
+        return res.status(400).json({
+            error: {
+                code: 'VALIDATION_ERROR',
+                message: 'startDate must not be later than endDate.'
+            }
+        });
+    }
+
     try {
-        const { bookings, totalItems } = await getBookingsPage({ page, limit });
+        const { bookings, totalItems } = await getBookingsPage({
+            page,
+            limit,
+            ticketClass,
+            startDate,
+            endDate
+        });
         return res.status(200).json({
             data: bookings,
             pagination: {
@@ -245,7 +320,10 @@ const bookingPage = async (req, res) => {
 };
 
 const bookingsAdminPage = (req, res) => {
-    return res.render('bookings', { title: 'Bookings Admin' });
+    return res.render('bookings', {
+        title: 'Bookings Admin',
+        ticketClasses: BOOKING_TICKET_CLASSES
+    });
 };
 
 const getMyBookings = async (req, res) => {
