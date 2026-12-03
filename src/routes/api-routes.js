@@ -18,23 +18,6 @@ const router = express.Router();
  * @swagger
  * components:
  *   schemas:
- *     TripQueryMetadata:
- *       type: object
- *       required: [totalItems, totalPages, currentPage, limit]
- *       properties:
- *         totalItems:
- *           type: integer
- *           minimum: 0
- *         totalPages:
- *           type: integer
- *           minimum: 0
- *         currentPage:
- *           type: integer
- *           minimum: 1
- *         limit:
- *           type: integer
- *           minimum: 1
- *           maximum: 100
  *     Trip:
  *       type: object
  *       properties:
@@ -309,39 +292,17 @@ const router = express.Router();
  * @swagger
  * /api/trips:
  *   get:
- *     summary: Get a paginated trip list
+ *     summary: Get all trips
  *     tags: [Trips]
- *     parameters:
- *       - in: query
- *         name: page
- *         schema:
- *           type: integer
- *           minimum: 1
- *           default: 1
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           minimum: 1
- *           maximum: 100
- *           default: 10
  *     responses:
  *       200:
- *         description: A paginated list of trips and query metadata
+ *         description: A list of trips
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               required: [data, metadata]
- *               properties:
- *                 data:
- *                   type: array
- *                   items:
- *                     $ref: '#/components/schemas/Trip'
- *                 metadata:
- *                   $ref: '#/components/schemas/TripQueryMetadata'
- *       400:
- *         description: Invalid pagination parameters
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Trip'
  *       500:
  *         description: Internal service error while retrieving trips
  *         content:

@@ -1,14 +1,36 @@
 const hookRegionSorter = () => {
     const regionSelect = document.getElementById('region-filter');
     if (regionSelect) {
-        regionSelect.dataset.hooked = 'true';
+        regionSelect.addEventListener('change', () => {
+            const selectedRegion = regionSelect.value;
+            const url = new URL(window.location.href);
+
+            if (selectedRegion && selectedRegion !== 'all') {
+                url.searchParams.set('region', selectedRegion);
+            } else {
+                url.searchParams.delete('region');
+            }
+
+            window.location.href = url.toString();
+        });
     }
 };
 
 const hookSeasonSorter = () => {
     const seasonSelect = document.getElementById('season-filter');
     if (seasonSelect) {
-        seasonSelect.dataset.hooked = 'true';
+        seasonSelect.addEventListener('change', () => {
+            const selectedSeason = seasonSelect.value;
+            const url = new URL(window.location.href);
+
+            if (selectedSeason && selectedSeason !== 'all') {
+                url.searchParams.set('season', selectedSeason);
+            } else {
+                url.searchParams.delete('season');
+            }
+
+            window.location.href = url.toString();
+        });
     }
 };
 
@@ -166,30 +188,18 @@ async function fetchTrains() {
 const hookTripsCatalog = async () => {
     const tripsList = document.getElementById('trips-list');
     const template = document.querySelector('.trips-card-template');
-    const regionSelect = document.getElementById('region-filter');
-    const seasonSelect = document.getElementById('season-filter');
-    const previousButton = document.getElementById('trips-prev');
-    const nextButton = document.getElementById('trips-next');
-    const pageStatus = document.getElementById('trips-page-status');
+    const fragment = document.createDocumentFragment();
 
-    if (!tripsList || !template || !regionSelect || !seasonSelect
-        || !previousButton || !nextButton || !pageStatus) {
+    if (!tripsList || !template) {
         return;
     }
 
-    let currentPage = 1;
-    const loadTrips = async () => {
-        const fragment = document.createDocumentFragment();
-        const params = new URLSearchParams({
-            page: String(currentPage),
-            limit: '10'
-        });
-        const response = await fetch(`/api/trips?${params}`);
+    try {
+        const response = await fetch('/api/trips');
         if (!response.ok) {
             throw new Error(`Failed to retrieve trips from API!: ${response.status}`);
         }
-        const payload = await response.json();
-        const trips = payload.data || [];
+        const trips = await response.json();
 
         trips.forEach(trip => {
             const tripCard = template.content.cloneNode(true);
@@ -206,30 +216,6 @@ const hookTripsCatalog = async () => {
         });
 
         tripsList.replaceChildren(fragment);
-        pageStatus.textContent = payload.metadata.totalItems === 0
-            ? 'No results'
-            : `Page ${payload.metadata.currentPage} of ${payload.metadata.totalPages}`;
-        previousButton.disabled = payload.metadata.currentPage <= 1;
-        nextButton.disabled = payload.metadata.currentPage >= payload.metadata.totalPages;
-    };
-
-    try {
-        const query = new URLSearchParams(window.location.search);
-        if ([...regionSelect.options].some(option => option.value === (query.get('region') || 'all'))) {
-            regionSelect.value = query.get('region') || 'all';
-        }
-        if ([...seasonSelect.options].some(option => option.value === (query.get('season') || 'all'))) {
-            seasonSelect.value = query.get('season') || 'all';
-        }
-        await loadTrips();
-        previousButton.addEventListener('click', async () => {
-            currentPage -= 1;
-            await loadTrips();
-        });
-        nextButton.addEventListener('click', async () => {
-            currentPage += 1;
-            await loadTrips();
-        });
     }
 
     catch (error) {
