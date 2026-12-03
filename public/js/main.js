@@ -180,7 +180,7 @@ const hookTripsCatalog = async () => {
 
     let currentPage = 1;
     let searchTimer;
-  
+
     const loadTrips = async () => {
         const fragment = document.createDocumentFragment();
         const params = new URLSearchParams({
@@ -214,11 +214,11 @@ const hookTripsCatalog = async () => {
         });
 
         tripsList.replaceChildren(fragment);
-        pageStatus.textContent = payload.metadata.totalItems === 0
+        pageStatus.textContent = payload.pagination.totalItems === 0
             ? 'No results'
-            : `Page ${payload.metadata.currentPage} of ${payload.metadata.totalPages}`;
-        previousButton.disabled = payload.metadata.currentPage <= 1;
-        nextButton.disabled = payload.metadata.currentPage >= payload.metadata.totalPages;
+            : `Page ${payload.pagination.currentPage} of ${payload.pagination.totalPages}`;
+        previousButton.disabled = payload.pagination.currentPage <= 1;
+        nextButton.disabled = payload.pagination.currentPage >= payload.pagination.totalPages;
     };
 
     try {
