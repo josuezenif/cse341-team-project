@@ -35,6 +35,18 @@ const router = express.Router();
  *           type: integer
  *           minimum: 1
  *           maximum: 100
+ *         search:
+ *           type: string
+ *         region:
+ *           type: string
+ *         season:
+ *           type: string
+ *         sort:
+ *           type: string
+ *           enum: [name, region, bestSeason]
+ *         order:
+ *           type: string
+ *           enum: [asc, desc]
  *     Trip:
  *       type: object
  *       properties:
@@ -328,6 +340,80 @@ const router = express.Router();
  *           minimum: 1
  *           maximum: 100
  *           default: 10
+ *     responses:
+ *       200:
+ *         description: A paginated list of trips and query metadata
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [data, metadata]
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Trip'
+ *                 metadata:
+ *                   $ref: '#/components/schemas/TripQueryMetadata'
+ *       400:
+ *         description: Invalid weekday provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+
+/**
+ * @swagger
+ * /api/trips:
+ *   get:
+ *     summary: Get a paginated trip list
+ *     tags: [Trips]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *       - in: query
+ *         name: q
+ *         description: Keyword match in trip names or descriptions
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: region
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: season
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [name, region, bestSeason]
+ *           default: name
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
  *     responses:
  *       200:
  *         description: A paginated list of trips and query metadata
