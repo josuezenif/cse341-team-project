@@ -3,8 +3,8 @@ import { getDb } from "../db/connect.js";
 
 const getAllTripsHandler = async (req, res) => {
     try {
-        const pageValue = req.query.page ?? '1';
-        const limitValue = req.query.limit ?? '10';
+        const pageValue = req.query.page || '1';
+        const limitValue = req.query.limit || '10';
         if (!/^\d+$/.test(pageValue) || Number(pageValue) < 1) {
             return res.status(400).json({ error: 'The page parameter must be a positive integer.' });
         }
@@ -20,11 +20,11 @@ const getAllTripsHandler = async (req, res) => {
 
         return res.status(200).json({
             data: result.data,
-            metadata: {
+            pagination: {
                 totalItems: result.totalItems,
+                limit,
                 totalPages,
-                currentPage: page,
-                limit
+                currentPage: page
             }
         });
     }
