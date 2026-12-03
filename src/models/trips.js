@@ -7,8 +7,8 @@ const getAllTrips = async ({
     limit = 10
 } = {}) => {
     const [data, totalItems] = await Promise.all([
-        trips.find(filter).sort({ name: 1 }).skip(skip).limit(limit).lean(),
-        trips.countDocuments(filter)
+        Trips.find(filter).sort({ name: 1 }).skip(skip).limit(limit).lean(),
+        Trips.countDocuments(filter)
     ]);
 
     return { data, totalItems };
