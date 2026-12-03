@@ -6,8 +6,26 @@
 </section>
 
 <section class="trains-catalog" aria-live="polite">
+    <form id="bookings-filters">
+        <label for="bookings-ticket-class">Ticket class</label>
+        <select id="bookings-ticket-class" name="ticketClass">
+            <option value="">All classes</option>
+            <% ticketClasses.forEach((ticketClass) => { %>
+                <option value="<%= ticketClass %>"><%= ticketClass %></option>
+            <% }) %>
+        </select>
+        <label for="bookings-start-date">Start date</label>
+        <input type="date" id="bookings-start-date" name="startDate">
+        <label for="bookings-end-date">End date</label>
+        <input type="date" id="bookings-end-date" name="endDate">
+        <button type="submit" id="bookings-apply">Apply</button>
+        <button type="button" id="bookings-clear">Clear</button>
+    </form>
     <p class="trains-state" id="bookings-loading">Loading bookings...</p>
-    <p class="trains-state" id="bookings-empty" hidden>No bookings found.</p>
+    <p class="trains-state" id="bookings-empty" hidden>
+        <span id="bookings-empty-message">No bookings found.</span>
+        <button type="button" id="bookings-empty-clear" hidden>Clear filters</button>
+    </p>
     <p class="trains-state trains-error" id="bookings-error" role="alert" hidden></p>
     <div class="trains-grid" id="bookings-list"></div>
     <nav id="bookings-pagination" aria-label="Bookings pages" hidden>

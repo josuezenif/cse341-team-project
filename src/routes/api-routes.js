@@ -154,6 +154,9 @@ const router = express.Router();
  *         createdAt:
  *           type: string
  *           format: date-time
+ *     BookingTicketClass:
+ *       type: string
+ *       description: One of the supported booking ticket classes.
  *     DashboardBookingPassenger:
  *       type: object
  *       required: [firstName, lastName, email]
@@ -535,6 +538,28 @@ router.get('/stations/:id', getStationById);
  *           minimum: 1
  *           maximum: 50
  *           default: 10
+ *       - in: query
+ *         name: ticketClass
+ *         required: false
+ *         description: Filter by ticket class.
+ *         schema:
+ *           $ref: '#/components/schemas/BookingTicketClass'
+ *       - in: query
+ *         name: startDate
+ *         required: false
+ *         description: Inclusive start of the booking date range in UTC.
+ *         schema:
+ *           type: string
+ *           format: date
+ *           example: "2026-01-31"
+ *       - in: query
+ *         name: endDate
+ *         required: false
+ *         description: Inclusive end of the booking date range in UTC.
+ *         schema:
+ *           type: string
+ *           format: date
+ *           example: "2026-01-31"
  *     responses:
  *       200:
  *         description: Bookings ordered newest first, with pagination metadata.
@@ -579,7 +604,7 @@ router.get('/stations/:id', getStationById);
  *                 totalItems: 53
  *                 totalPages: 6
  *       400:
- *         description: Invalid page or limit parameter.
+ *         description: Invalid pagination or filter parameter.
  *         content:
  *           application/json:
  *             schema:
@@ -595,6 +620,21 @@ router.get('/stations/:id', getStationById);
  *                   error:
  *                     code: VALIDATION_ERROR
  *                     message: limit must be a whole number between 1 and 50.
+ *               invalidTicketClass:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: ticketClass must be one of the supported booking ticket classes.
+ *               invalidDate:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: startDate and endDate must be valid dates in YYYY-MM-DD format.
+ *               reversedDateRange:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: startDate must not be later than endDate.
  *       401:
  *         description: You must be signed in to access this resource.
  *         content:

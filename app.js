@@ -8,6 +8,7 @@ import globalMiddleware from './src/middleware/global.js';
 import routes from './src/routes/router.js';
 import session from 'express-session';
 import { loadSessionUser, setUserLocals } from './src/middleware/auth.js';
+import { BOOKING_TICKET_CLASSES } from './src/models/booking-constants.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = Path.dirname(__filename);
@@ -57,6 +58,10 @@ const swaggerDocument = swaggerJsdoc({
     },
     apis: [Path.join(__dirname, 'src/routes/api-routes.js')]
 });
+swaggerDocument.components.schemas.BookingTicketClass.enum = BOOKING_TICKET_CLASSES;
+swaggerDocument.paths['/api/bookings'].get.responses['400']
+    .content['application/json'].examples.invalidTicketClass.value.error.message =
+        `ticketClass must be one of: ${BOOKING_TICKET_CLASSES.join(', ')}.`;
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Parse JSON and URL-encoded request bodies.

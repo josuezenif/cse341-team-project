@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { BOOKING_TICKET_CLASSES } from '../booking-constants.js';
 
 const passengerSchema = new mongoose.Schema(
     {
@@ -56,6 +57,7 @@ const bookingsSchema = new mongoose.Schema(
         ticketClass: {
             type: String,
             required: true,
+            enum: BOOKING_TICKET_CLASSES,
             trim: true
         },
         selectedDay: {
@@ -79,6 +81,7 @@ const bookingsSchema = new mongoose.Schema(
 
 bookingsSchema.index({ 'passengers.email': 1 });
 bookingsSchema.index({ createdAt: -1 });
+bookingsSchema.index({ ticketClass: 1, createdAt: -1 });
 
 const bookings = mongoose.model('bookings', bookingsSchema);
 
