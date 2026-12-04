@@ -1,36 +1,14 @@
 const hookRegionSorter = () => {
     const regionSelect = document.getElementById('region-filter');
     if (regionSelect) {
-        regionSelect.addEventListener('change', () => {
-            const selectedRegion = regionSelect.value;
-            const url = new URL(window.location.href);
-
-            if (selectedRegion && selectedRegion !== 'all') {
-                url.searchParams.set('region', selectedRegion);
-            } else {
-                url.searchParams.delete('region');
-            }
-
-            window.location.href = url.toString();
-        });
+        regionSelect.dataset.hooked = 'true';
     }
 };
 
 const hookSeasonSorter = () => {
     const seasonSelect = document.getElementById('season-filter');
     if (seasonSelect) {
-        seasonSelect.addEventListener('change', () => {
-            const selectedSeason = seasonSelect.value;
-            const url = new URL(window.location.href);
-
-            if (selectedSeason && selectedSeason !== 'all') {
-                url.searchParams.set('season', selectedSeason);
-            } else {
-                url.searchParams.delete('season');
-            }
-
-            window.location.href = url.toString();
-        });
+        seasonSelect.dataset.hooked = 'true';
     }
 };
 
@@ -188,18 +166,38 @@ async function fetchTrains() {
 const hookTripsCatalog = async () => {
     const tripsList = document.getElementById('trips-list');
     const template = document.querySelector('.trips-card-template');
-    const fragment = document.createDocumentFragment();
+    const searchInput = document.getElementById('trip-search');
+    const regionSelect = document.getElementById('region-filter');
+    const seasonSelect = document.getElementById('season-filter');
+    const previousButton = document.getElementById('trips-prev');
+    const nextButton = document.getElementById('trips-next');
+    const pageStatus = document.getElementById('trips-page-status');
 
-    if (!tripsList || !template) {
+    if (!tripsList || !template || !regionSelect || !seasonSelect
+        || !previousButton || !nextButton || !pageStatus) {
         return;
     }
 
-    try {
-        const response = await fetch('/api/trips');
+    let currentPage = 1;
+    let searchTimer;
+
+    const loadTrips = async () => {
+        const fragment = document.createDocumentFragment();
+        const params = new URLSearchParams({
+            page: String(currentPage),
+            limit: '10',
+            q: searchInput.value.trim(),
+            region: regionSelect.value,
+            season: seasonSelect.value,
+            sort: 'name',
+            order: 'asc'
+        });
+        const response = await fetch(`/api/trips?${params}`);
         if (!response.ok) {
             throw new Error(`Failed to retrieve trips from API!: ${response.status}`);
         }
-        const trips = await response.json();
+        const payload = await response.json();
+        const trips = payload.data || [];
 
         trips.forEach(trip => {
             const tripCard = template.content.cloneNode(true);
@@ -216,6 +214,46 @@ const hookTripsCatalog = async () => {
         });
 
         tripsList.replaceChildren(fragment);
+        pageStatus.textContent = payload.pagination.totalItems === 0
+            ? 'No results'
+            : `Page ${payload.pagination.currentPage} of ${payload.pagination.totalPages}`;
+        previousButton.disabled = payload.pagination.currentPage <= 1;
+        nextButton.disabled = payload.pagination.currentPage >= payload.pagination.totalPages;
+    };
+
+    try {
+        const query = new URLSearchParams(window.location.search);
+        if ([...regionSelect.options].some(option => option.value === (query.get('region') || 'all'))) {
+            regionSelect.value = query.get('region') || 'all';
+        }
+        if ([...seasonSelect.options].some(option => option.value === (query.get('season') || 'all'))) {
+            seasonSelect.value = query.get('season') || 'all';
+        }
+        searchInput.value = query.get('q') || '';
+        await loadTrips();
+        regionSelect.addEventListener('change', async () => {
+            currentPage = 1;
+            await loadTrips();
+        });
+        seasonSelect.addEventListener('change', async () => {
+            currentPage = 1;
+            await loadTrips();
+        });
+        searchInput.addEventListener('input', () => {
+            window.clearTimeout(searchTimer);
+            searchTimer = window.setTimeout(async () => {
+                currentPage = 1;
+                await loadTrips();
+            }, 300);
+        });
+        previousButton.addEventListener('click', async () => {
+            currentPage -= 1;
+            await loadTrips();
+        });
+        nextButton.addEventListener('click', async () => {
+            currentPage += 1;
+            await loadTrips();
+        });
     }
 
     catch (error) {
@@ -286,26 +324,118 @@ const hookStationDetails = () => {
 const hookBookingsCatalog = () => {
     const listEl = document.getElementById('bookings-list');
     const templateEl = document.getElementById('booking-card-template');
+    const filterForm = document.getElementById('bookings-filters');
+    const ticketClassEl = document.getElementById('bookings-ticket-class');
+    const startDateEl = document.getElementById('bookings-start-date');
+    const endDateEl = document.getElementById('bookings-end-date');
     const loadingEl = document.getElementById('bookings-loading');
     const emptyEl = document.getElementById('bookings-empty');
+    const emptyMessageEl = document.getElementById('bookings-empty-message');
+    const emptyClearEl = document.getElementById('bookings-empty-clear');
     const errorEl = document.getElementById('bookings-error');
     const paginationEl = document.getElementById('bookings-pagination');
     const previousEl = document.getElementById('bookings-previous');
     const nextEl = document.getElementById('bookings-next');
     const pageEl = document.getElementById('bookings-page');
     const summaryEl = document.getElementById('bookings-summary');
+    const clearEl = document.getElementById('bookings-clear');
 
-    if (!listEl || !templateEl || !paginationEl || !previousEl || !nextEl) {
+    if (!listEl || !templateEl || !filterForm || !ticketClassEl || !startDateEl
+        || !endDateEl || !paginationEl || !previousEl || !nextEl) {
         return;
     }
 
     let activeRequest = 0;
     let currentPagination = null;
+    let currentFilters = { ticketClass: '', startDate: '', endDate: '' };
+    const allowedTicketClasses = Array.from(ticketClassEl.options)
+        .map((option) => option.value)
+        .filter(Boolean);
 
-    const updatePageUrl = (page, mode) => {
+    const updateUrl = (page, filters, mode) => {
         const url = new URL(window.location.href);
+        ['ticketClass', 'startDate', 'endDate', 'page'].forEach((name) => {
+            url.searchParams.delete(name);
+        });
+        if (filters.ticketClass) {
+            url.searchParams.set('ticketClass', filters.ticketClass);
+        }
+        if (filters.startDate) {
+            url.searchParams.set('startDate', filters.startDate);
+        }
+        if (filters.endDate) {
+            url.searchParams.set('endDate', filters.endDate);
+        }
         url.searchParams.set('page', page);
         window.history[mode === 'push' ? 'pushState' : 'replaceState']({}, '', url);
+    };
+
+    const isValidDate = (value) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            return false;
+        }
+        const date = new Date(`${value}T00:00:00.000Z`);
+        return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    };
+
+    const singleUrlValue = (url, name) => {
+        const values = url.searchParams.getAll(name);
+        return values.length === 1 ? values[0] : '';
+    };
+
+    const readUrlState = () => {
+        const url = new URL(window.location.href);
+        const ticketClassValue = singleUrlValue(url, 'ticketClass');
+        const ticketClass = allowedTicketClasses.find(
+            (value) => value.toLowerCase() === ticketClassValue.toLowerCase()
+        ) || '';
+        const startDateValue = singleUrlValue(url, 'startDate');
+        const endDateValue = singleUrlValue(url, 'endDate');
+        const pageValue = singleUrlValue(url, 'page');
+        const parsedPage = /^\d+$/.test(pageValue) ? Number(pageValue) : NaN;
+
+        return {
+            page: Number.isSafeInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1,
+            filters: {
+                ticketClass,
+                startDate: isValidDate(startDateValue) ? startDateValue : '',
+                endDate: isValidDate(endDateValue) ? endDateValue : ''
+            }
+        };
+    };
+
+    const setFormFilters = (filters) => {
+        ticketClassEl.value = filters.ticketClass;
+        startDateEl.value = filters.startDate;
+        endDateEl.value = filters.endDate;
+    };
+
+    const filtersHaveValues = (filters) => Boolean(
+        filters.ticketClass || filters.startDate || filters.endDate
+    );
+
+    const setControlsDisabled = (disabled) => {
+        Array.from(filterForm.elements).forEach((element) => {
+            element.disabled = disabled;
+        });
+        previousEl.disabled = disabled || !currentPagination || currentPagination.page <= 1;
+        nextEl.disabled = disabled || !currentPagination
+            || currentPagination.page >= currentPagination.totalPages;
+        if (emptyClearEl) {
+            emptyClearEl.disabled = disabled;
+        }
+    };
+
+    const showDateRangeError = () => {
+        activeRequest += 1;
+        currentPagination = null;
+        loadingEl.hidden = true;
+        emptyEl.hidden = true;
+        listEl.replaceChildren();
+        paginationEl.hidden = true;
+        errorEl.hidden = false;
+        errorEl.textContent = 'Start date must be on or before end date.';
+        setControlsDisabled(false);
     };
 
     const renderBookings = (bookings) => {
@@ -336,18 +466,35 @@ const hookBookingsCatalog = () => {
         listEl.replaceChildren(fragment);
     };
 
-    const loadPage = async (page) => {
+    const loadPage = async (page, filters) => {
+        if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) {
+            showDateRangeError();
+            return;
+        }
+
+        currentFilters = filters;
         const requestId = ++activeRequest;
         loadingEl.hidden = false;
         emptyEl.hidden = true;
         errorEl.hidden = true;
-        previousEl.disabled = true;
-        nextEl.disabled = true;
         paginationEl.hidden = true;
+        setControlsDisabled(true);
 
         try {
-            const response = await fetch(`/api/bookings?page=${page}&limit=10`);
+            const query = new URLSearchParams({ page, limit: 4 });
+            Object.entries(filters).forEach(([name, value]) => {
+                if (value) {
+                    query.set(name, value);
+                }
+            });
+            const response = await fetch(`/api/bookings?${query}`);
             if (!response.ok) {
+                if (response.status === 400) {
+                    const payload = await response.json();
+                    const error = new Error(payload.error?.message);
+                    error.isValidationError = true;
+                    throw error;
+                }
                 throw new Error(`Failed to load bookings (${response.status})`);
             }
 
@@ -361,18 +508,23 @@ const hookBookingsCatalog = () => {
 
             const { pagination } = payload;
             if (pagination.totalPages >= 1 && page > pagination.totalPages) {
-                updatePageUrl(pagination.totalPages, 'replace');
-                loadPage(pagination.totalPages);
+                updateUrl(pagination.totalPages, filters, 'replace');
+                loadPage(pagination.totalPages, filters);
                 return;
             }
 
             currentPagination = pagination;
-            updatePageUrl(pagination.page, 'replace');
+            updateUrl(pagination.page, filters, 'replace');
             loadingEl.hidden = true;
             listEl.replaceChildren();
 
             if (pagination.totalPages === 0) {
+                emptyMessageEl.textContent = filtersHaveValues(filters)
+                    ? 'No bookings match your filters.'
+                    : 'No bookings found.';
+                emptyClearEl.hidden = !filtersHaveValues(filters);
                 emptyEl.hidden = false;
+                setControlsDisabled(false);
                 return;
             }
 
@@ -386,8 +538,7 @@ const hookBookingsCatalog = () => {
             summaryEl.textContent =
                 `Showing ${firstItem}-${lastItem} of ${pagination.totalItems}`;
             paginationEl.hidden = false;
-            previousEl.disabled = pagination.page <= 1;
-            nextEl.disabled = pagination.page >= pagination.totalPages;
+            setControlsDisabled(false);
         } catch (error) {
             if (requestId !== activeRequest) {
                 return;
@@ -395,41 +546,73 @@ const hookBookingsCatalog = () => {
             console.error('Unable to retrieve bookings:', error);
             loadingEl.hidden = true;
             errorEl.hidden = false;
-            errorEl.textContent = "We couldn't load the bookings. Please try again.";
+            errorEl.textContent = error.isValidationError && error.message
+                ? error.message
+                : "We couldn't load the bookings. Please try again.";
             if (currentPagination) {
                 paginationEl.hidden = false;
-                previousEl.disabled = currentPagination.page <= 1;
-                nextEl.disabled = currentPagination.page >= currentPagination.totalPages;
             }
+            setControlsDisabled(false);
         }
     };
 
-    const getPageFromUrl = () => {
-        const pages = new URL(window.location.href).searchParams.getAll('page');
-        if (pages.length !== 1 || !/^\d+$/.test(pages[0])) {
-            return 1;
-        }
-        const page = Number(pages[0]);
-        return Number.isSafeInteger(page) && page >= 1 ? page : 1;
+    const readFormFilters = () => ({
+        ticketClass: ticketClassEl.value,
+        startDate: startDateEl.value,
+        endDate: endDateEl.value
+    });
+
+    const handleUrlChange = () => {
+        const { page, filters } = readUrlState();
+        setFormFilters(filters);
+        loadPage(page, filters);
     };
 
+    filterForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const filters = readFormFilters();
+        if (filters.startDate && !isValidDate(filters.startDate)
+            || filters.endDate && !isValidDate(filters.endDate)) {
+            errorEl.hidden = false;
+            errorEl.textContent = 'startDate and endDate must be valid dates in YYYY-MM-DD format.';
+            return;
+        }
+        if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) {
+            showDateRangeError();
+            return;
+        }
+        updateUrl(1, filters, 'push');
+        loadPage(1, filters);
+    });
+    const clearFilters = () => {
+        const filters = { ticketClass: '', startDate: '', endDate: '' };
+        setFormFilters(filters);
+        updateUrl(1, filters, 'push');
+        loadPage(1, filters);
+    };
+    if (clearEl) {
+        clearEl.addEventListener('click', clearFilters);
+    }
+    if (emptyClearEl) {
+        emptyClearEl.addEventListener('click', clearFilters);
+    }
     previousEl.addEventListener('click', () => {
         if (currentPagination && currentPagination.page > 1) {
             const page = currentPagination.page - 1;
-            updatePageUrl(page, 'push');
-            loadPage(page);
+            updateUrl(page, currentFilters, 'push');
+            loadPage(page, currentFilters);
         }
     });
     nextEl.addEventListener('click', () => {
         if (currentPagination && currentPagination.page < currentPagination.totalPages) {
             const page = currentPagination.page + 1;
-            updatePageUrl(page, 'push');
-            loadPage(page);
+            updateUrl(page, currentFilters, 'push');
+            loadPage(page, currentFilters);
         }
     });
-    window.addEventListener('popstate', () => loadPage(getPageFromUrl()));
+    window.addEventListener('popstate', handleUrlChange);
 
-    loadPage(getPageFromUrl());
+    handleUrlChange();
 };
 
 document.addEventListener('DOMContentLoaded', () => {

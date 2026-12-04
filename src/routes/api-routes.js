@@ -18,6 +18,35 @@ const router = express.Router();
  * @swagger
  * components:
  *   schemas:
+ *     TripQueryMetadata:
+ *       type: object
+ *       required: [totalItems, totalPages, currentPage, limit]
+ *       properties:
+ *         totalItems:
+ *           type: integer
+ *           minimum: 0
+ *         totalPages:
+ *           type: integer
+ *           minimum: 0
+ *         currentPage:
+ *           type: integer
+ *           minimum: 1
+ *         limit:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *         search:
+ *           type: string
+ *         region:
+ *           type: string
+ *         season:
+ *           type: string
+ *         sort:
+ *           type: string
+ *           enum: [name, region, bestSeason]
+ *         order:
+ *           type: string
+ *           enum: [asc, desc]
  *     Trip:
  *       type: object
  *       properties:
@@ -137,6 +166,9 @@ const router = express.Router();
  *         createdAt:
  *           type: string
  *           format: date-time
+ *     BookingTicketClass:
+ *       type: string
+ *       description: One of the supported booking ticket classes.
  *     DashboardBookingPassenger:
  *       type: object
  *       required: [firstName, lastName, email]
@@ -292,17 +324,113 @@ const router = express.Router();
  * @swagger
  * /api/trips:
  *   get:
- *     summary: Get all trips
+ *     summary: Get a paginated trip list
  *     tags: [Trips]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
  *     responses:
  *       200:
- *         description: A list of trips
+ *         description: A paginated list of trips and query metadata
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Trip'
+ *               type: object
+ *               required: [data, metadata]
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Trip'
+ *                 metadata:
+ *                   $ref: '#/components/schemas/TripQueryMetadata'
+ *       400:
+ *         description: Invalid weekday provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+
+/**
+ * @swagger
+ * /api/trips:
+ *   get:
+ *     summary: Get a paginated trip list
+ *     tags: [Trips]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *       - in: query
+ *         name: q
+ *         description: Keyword match in trip names or descriptions
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: region
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: season
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [name, region, bestSeason]
+ *           default: name
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *     responses:
+ *       200:
+ *         description: A paginated list of trips and query metadata
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [data, metadata]
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Trip'
+ *                 metadata:
+ *                   $ref: '#/components/schemas/TripQueryMetadata'
+ *       400:
+ *         description: Invalid pagination parameters
  *       500:
  *         description: Internal service error while retrieving trips
  *         content:
@@ -496,6 +624,28 @@ router.get('/stations/:id', getStationById);
  *           minimum: 1
  *           maximum: 50
  *           default: 10
+ *       - in: query
+ *         name: ticketClass
+ *         required: false
+ *         description: Filter by ticket class.
+ *         schema:
+ *           $ref: '#/components/schemas/BookingTicketClass'
+ *       - in: query
+ *         name: startDate
+ *         required: false
+ *         description: Inclusive start of the booking date range in UTC.
+ *         schema:
+ *           type: string
+ *           format: date
+ *           example: "2026-01-31"
+ *       - in: query
+ *         name: endDate
+ *         required: false
+ *         description: Inclusive end of the booking date range in UTC.
+ *         schema:
+ *           type: string
+ *           format: date
+ *           example: "2026-01-31"
  *     responses:
  *       200:
  *         description: Bookings ordered newest first, with pagination metadata.
@@ -540,7 +690,7 @@ router.get('/stations/:id', getStationById);
  *                 totalItems: 53
  *                 totalPages: 6
  *       400:
- *         description: Invalid page or limit parameter.
+ *         description: Invalid pagination or filter parameter.
  *         content:
  *           application/json:
  *             schema:
@@ -556,6 +706,21 @@ router.get('/stations/:id', getStationById);
  *                   error:
  *                     code: VALIDATION_ERROR
  *                     message: limit must be a whole number between 1 and 50.
+ *               invalidTicketClass:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: ticketClass must be one of the supported booking ticket classes.
+ *               invalidDate:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: startDate and endDate must be valid dates in YYYY-MM-DD format.
+ *               reversedDateRange:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: startDate must not be later than endDate.
  *       401:
  *         description: You must be signed in to access this resource.
  *         content:
