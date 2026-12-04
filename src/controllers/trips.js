@@ -128,4 +128,222 @@ async function tripsAdminPage (req, res) {
 }
 
 
-export { getAllTripsHandler, getTripByIdHandler, getTripDetails, getTripsList, tripsAdminPage };
+async function updateTripHandler(req, res) {
+    try {
+        const tripId = req.params.id;
+
+        const allowedFields = [
+            'name',
+            'description',
+            'imageUrl',
+            'region',
+            'duration',
+            'distance',
+            'bestSeason',
+            'startStation',
+            'endStation',
+            'highlights',
+            'operatingMonths'
+        ];
+
+        const tripData = {};
+
+        for (const field of allowedFields) {
+            if (req.body[field] !== undefined) {
+                tripData[field] = req.body[field];
+            }
+        }
+
+        const { scheduleIds } = req.body;
+
+        if (scheduleIds !== undefined && !Array.isArray(scheduleIds)) {
+            return res.status(400).json({
+                message: 'Schedule IDs must be an array.'
+            });
+        }
+
+        if (Object.keys(tripData).length === 0 && scheduleIds === undefined) {
+            return res.status(400).json({
+                message: 'No valid fields provided for update.'
+            });
+        }
+
+        const existingTrip = await getTripById(tripId);
+
+        if (!existingTrip) {
+            return res.status(404).json({
+                message: 'Trip not found.'
+            });
+        }
+
+        const db = await getDb();
+
+        if (scheduleIds !== undefined) {
+            const numericScheduleIds = scheduleIds.map(Number);
+
+            if (
+                numericScheduleIds.some((id) => !Number.isInteger(id)) ||
+                new Set(numericScheduleIds).size !== numericScheduleIds.length
+            ) {
+                return res.status(400).json({
+                    message: 'Invalid or duplicate schedule IDs.'
+                });
+            }
+
+            const scheduleCollection = db.collection('schedules');
+            const bookingCollection = db.collection('bookings');
+
+            const [selectedSchedules, currentSchedules] = await Promise.all([
+                scheduleCollection.find({
+                    id: { $in: numericScheduleIds }
+                }).toArray(),
+
+                scheduleCollection.find({
+                    tripId
+                }).toArray()
+            ]);
+
+            if (selectedSchedules.length !== numericScheduleIds.length) {
+                return res.status(400).json({
+                    message: 'One or more selected schedules do not exist.'
+                });
+            }
+
+            const selectedIds = new Set(numericScheduleIds);
+
+            const changedSchedules = [
+                ...currentSchedules.filter(
+                    (schedule) => !selectedIds.has(schedule.id)
+                ),
+                ...selectedSchedules.filter(
+                    (schedule) => schedule.tripId !== tripId
+                )
+            ];
+
+            const changedScheduleIds = [
+                ...new Set(changedSchedules.map(
+                    (schedule) => String(schedule.id)
+                ))
+            ];
+
+            if (changedScheduleIds.length > 0) {
+                const existingBooking = await bookingCollection.findOne({
+                    scheduleId: { $in: changedScheduleIds }
+                });
+
+                if (existingBooking) {
+                    return res.status(409).json({
+                        message: 'Cannot change schedule associations because one or more schedules have existing bookings.'
+                    });
+                }
+            }
+        }
+
+        if (Object.keys(tripData).length > 0) {
+            await updateTrip(tripId, tripData);
+        }
+
+        if (scheduleIds !== undefined) {
+            const numericScheduleIds = scheduleIds.map(Number);
+            const scheduleCollection = db.collection('schedules');
+
+            await scheduleCollection.updateMany(
+                {
+                    tripId,
+                    id: { $nin: numericScheduleIds }
+                },
+                {
+                    $unset: { tripId: '' }
+                }
+            );
+
+            if (numericScheduleIds.length > 0) {
+                await scheduleCollection.updateMany(
+                    {
+                        id: { $in: numericScheduleIds }
+                    },
+                    {
+                        $set: { tripId }
+                    }
+                );
+            }
+        }
+
+        const updatedTrip = await getTripById(tripId);
+
+        return res.status(200).json({
+            message: 'Trip updated successfully.',
+            trip: updatedTrip
+        });
+
+    } catch (error) {
+        console.error('Error updating trip:', error);
+
+        return res.status(500).json({
+            message: 'Could not update trip.'
+        });
+    }
+}
+
+
+async function deleteTripHandler(req, res) {
+    try {
+        const tripId = req.params.id;
+        const db = await getDb();
+
+        const [existingTrip, existingSchedule, existingBooking] = await Promise.all([
+            getTripById(tripId),
+            db.collection('schedules').findOne({ tripId }),
+            db.collection('bookings').findOne({ tripId })
+        ]);
+
+        if (!existingTrip) {
+            return res.status(404).json({
+                message: 'Trip not found.'
+            });
+        }
+
+        if (existingSchedule || existingBooking) {
+            return res.status(409).json({
+                message: 'Cannot delete a trip with associated schedules or bookings.'
+            });
+        }
+
+        await deleteTrip(tripId);
+
+        return res.status(200).json({
+            message: 'Trip deleted successfully.'
+        });
+
+    } catch (error) {
+        console.error('Error deleting trip:', error);
+
+        return res.status(500).json({
+            message: 'Could not delete trip.'
+        });
+    }
+}
+
+
+async function getAllSchedulesHandler(req, res) {
+    try {
+        const db = await getDb();
+        const schedules = await db.collection('schedules')
+            .find({})
+            .sort({ id: 1 })
+            .toArray();
+
+        return res.status(200).json(schedules);
+    } catch (error) {
+        console.error('Error fetching schedules:', error);
+
+        return res.status(500).json({
+            message: 'Could not retrieve schedules.'
+        });
+    }
+}
+
+
+
+export { getAllTripsHandler, getTripByIdHandler, getTripDetails, getTripsList, tripsAdminPage, updateTripHandler, deleteTripHandler, getAllSchedulesHandler }
+;

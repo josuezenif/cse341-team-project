@@ -1,5 +1,5 @@
 import express from "express";
-import { getAllTripsHandler, getTripByIdHandler } from "../controllers/trips.js";
+import { deleteTripHandler, getAllSchedulesHandler, getAllTripsHandler, getTripByIdHandler, updateTripHandler } from "../controllers/trips.js";
 import { getAllStations, getStationById } from "../controllers/stations.js";
 import { requireApiLogin, requireApiRole } from "../middleware/auth.js";
 import {
@@ -470,6 +470,161 @@ router.get('/trips', getAllTripsHandler);
  *               $ref: '#/components/schemas/ApiError'
  */
 router.get('/trips/:_id', getTripByIdHandler);
+
+/**
+ * @swagger
+ * /api/trips/{id}:
+ *   put:
+ *     summary: Update a trip and its schedule associations
+ *     tags: [Trips]
+ *     security:
+ *       - sessionCookie: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The trip's custom ID
+ *         schema:
+ *           type: string
+ *           example: alpine-panorama
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               imageUrl:
+ *                 type: string
+ *               region:
+ *                 type: string
+ *               duration:
+ *                 type: string
+ *               distance:
+ *                 type: number
+ *               bestSeason:
+ *                 type: string
+ *               startStation:
+ *                 type: string
+ *               endStation:
+ *                 type: string
+ *               highlights:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               operatingMonths:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *               scheduleIds:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *           example:
+ *             name: Alpine Panorama Express
+ *             description: Updated trip description
+ *             imageUrl: https://example.com/alpine.jpg
+ *             region: central
+ *             duration: 4.5 hours
+ *             distance: 180
+ *             bestSeason: spring
+ *             startStation: nagoya
+ *             endStation: matsumoto
+ *             scheduleIds: [1, 2]
+ *     responses:
+ *       200:
+ *         description: Trip updated successfully
+ *       400:
+ *         description: Invalid update data or schedule IDs
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Administrator role required
+ *       404:
+ *         description: Trip not found
+ *       409:
+ *         description: Cannot change schedule associations because existing bookings use those schedules
+ *       500:
+ *         description: Internal service error
+ */
+router.put('/trips/:id', requireApiRole('admin'), updateTripHandler);
+
+/**
+ * @swagger
+ * /api/trips/{id}:
+ *   delete:
+ *     summary: Delete a trip
+ *     tags: [Trips]
+ *     security:
+ *       - sessionCookie: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The trip's custom ID
+ *         schema:
+ *           type: string
+ *           example: alpine-panorama
+ *     responses:
+ *       200:
+ *         description: Trip deleted successfully
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Administrator role required
+ *       404:
+ *         description: Trip not found
+ *       409:
+ *         description: Cannot delete a trip with associated schedules or bookings
+ *       500:
+ *         description: Internal service error
+ */
+router.delete('/trips/:id', requireApiRole('admin'), deleteTripHandler);
+
+/**
+ * @swagger
+ * /api/schedules:
+ *   get:
+ *     summary: Get all schedules
+ *     tags: [Schedules]
+ *     security:
+ *       - sessionCookie: []
+ *     responses:
+ *       200:
+ *         description: List of existing schedules
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: integer
+ *                   tripId:
+ *                     type: string
+ *                   departureTime:
+ *                     type: string
+ *                   arrivalTime:
+ *                     type: string
+ *                   daysOfWeek:
+ *                     type: array
+ *                     items:
+ *                       type: string
+ *                   status:
+ *                     type: boolean
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Administrator role required
+ *       500:
+ *         description: Internal service error
+ */
+router.get('/schedules', requireApiRole('admin'), getAllSchedulesHandler);
 
 /**
  * @swagger

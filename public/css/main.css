@@ -15,3 +15,154 @@
 @import 'components/columns-grid.css' layer(components);
 
 @import 'layout/all-layouts.css' layer(layout);
+
+
+/* Toast notifications */
+#toast-container {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(360px, calc(100% - 32px));
+}
+
+.toast {
+    padding: 16px 20px;
+    border-radius: 8px;
+    color: white;
+    font-size: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    animation: toast-appear 0.3s ease-out;
+}
+
+.toast-success {
+    background-color: #166534;
+}
+
+.toast-error {
+    background-color: #b91c1c;
+}
+
+@keyframes toast-appear {
+    from {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (max-width: 600px) {
+    #toast-container {
+        top: 16px;
+        right: 16px;
+    }
+}
+
+
+/* Delete confirmation modal */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+.modal-overlay[hidden] {
+    display: none;
+}
+
+.modal-content {
+    width: 100%;
+    max-width: 420px;
+    padding: 28px;
+    border-radius: 12px;
+    background-color: white;
+    color: #222;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    animation: modal-appear 0.25s ease-out;
+}
+
+.modal-content h2 {
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+.modal-content p {
+    line-height: 1.5;
+}
+
+.modal-warning {
+    color: #b91c1c;
+    font-size: 0.9rem;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.modal-actions button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+#cancel-delete {
+    background-color: #e5e7eb;
+    color: #222;
+}
+
+#confirm-delete {
+    background-color: #b91c1c;
+    color: white;
+}
+
+#confirm-delete:hover {
+    background-color: #991b1b;
+}
+
+#cancel-delete:hover {
+    background-color: #d1d5db;
+}
+
+.modal-actions button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@keyframes modal-appear {
+    from {
+        opacity: 0;
+        transform: translateY(-15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 480px) {
+    .modal-content {
+        padding: 22px;
+    }
+
+    .modal-actions button {
+        flex: 1;
+    }
+}
