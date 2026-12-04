@@ -40,6 +40,8 @@ const findUserByEmail = async (email) => {
 const updateUser = async (userId, updates) => {
     const changes = {...updates };
 
+    console.log(changes);
+
     if (typeof changes.role === "string") {
     const roleDoc = await Role.findOne({ name: changes.role });
 
@@ -54,6 +56,7 @@ const updateUser = async (userId, updates) => {
     returnDocument: "after",
     runValidators: true
   }).populate("role", "name");
+  
     return user;
 };
 
