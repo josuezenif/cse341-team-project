@@ -35,7 +35,29 @@
 <section class="trains-hero">
     <h1><%= title %></h1>
     <section class="users-catalog" aria-live="polite">
-        <span><h2>Account Details</h2> </span>
+        <span><h2>Account Details</h2>
+          <form id="pagination">
+            <label for="page">Page</label>
+            <input id="page" name="page" type="number" value="1" min="1">
+          
+            <select id="sort" name="sort">
+              <option value="" selected>Click To Sort</option>
+              <option value="name">Name</option>
+              <option value="email">Email</option>
+              <option value="role">Role</option>
+            </select>
+            
+            <label for="limit">Limit</label>
+            <input id="limit" name="limit" type="text" value="10">
+
+            <label for="order">Order</label>
+            <select id="order" name="order">
+              <option value="asc" selected>Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </form> 
+        </span>
+
         <p class="trains-state" id="my-users-status">Loading account details...</p>
         <table id="my-users-list">
             <thead>
@@ -57,6 +79,8 @@
 <script>
     const userstatusElement = document.getElementById("my-users-status");
     const usersList = document.getElementById("my-users-rows");
+
+    let sortOption = ``
     
     const showUserMessage = (message) => {
         userstatusElement.textContent = message;
@@ -69,6 +93,29 @@
         parent.appendChild(element);
         return element;
     };
+
+    let pageData = document.getElementById("page");
+    let limitData = document.getElementById("limit");
+    let sortData = document.getElementById("sort");
+    let orderData = document.getElementById("order").value;
+
+    document.getElementById("pagination").addEventListener("change", () => {
+      
+      pageData = document.getElementById("page");
+      limitData = document.getElementById("limit");
+      sortData = document.getElementById("sort");
+      orderData = document.getElementById("order").value;
+
+      console.log(sortData.value);
+
+      if (sortData.value){
+        sortOption = `&sort=${sortData.value}`;
+      }
+
+      console.log(sortOption);
+      
+      loadUsers(`/api/users/all?page=${pageData.value}&limit=${limitData.value}${sortOption}&order=${orderData}`);
+    });
 
     const form = document.querySelector("#editUserForm");
 
@@ -98,8 +145,10 @@
             return;
         }     
         document.getElementById('editUserModal').close();
-        loadUsers('/api/users/all?page=1&limit=10&sort=email');
+        loadUsers(`/api/users/all?page=${pageData.value}&limit=${limitData.value}${sortOption}&order=${orderData}`);
     });
+
+
 
 async function loadUsers(endpoint) {
   usersList.replaceChildren();
@@ -192,7 +241,7 @@ async function loadUsers(endpoint) {
   }
 };
 
-loadUsers('/api/users/all?page=1&limit=10&sort=email');
+loadUsers(`/api/users/all?page=${pageData.value}&limit=${limitData.value}${sortOption}&order=${orderData}`);
 </script>
 </main>
 <%- include('partials/footer') %>
