@@ -1,0 +1,49 @@
+
+<%- include('../partials/header') %>
+
+<h1><%- title %></h1>
+
+<section class="admin-trips">
+    <h2>Manage Trips</h2>
+
+    <div id="admin-trips-list" class="routes-grid">
+        <!-- Trips will be loaded dynamically -->
+    </div>
+</section>
+
+<template id="admin-trip-template">
+    <article class="trips-card">
+        <div class="trip-image">
+            <img src="" alt="" class="imageUrl">
+        </div>
+
+        <div class="name">
+            <h2 class="tripName"></h2>
+        </div>
+
+        <div class="desc">
+            <p class="trip-description"></p>
+        </div>
+
+        <div class="other-details">
+            <p class="duration"></p>
+            <p class="distance"></p>
+            <p class="bestSeason"></p>
+        </div>
+
+        <div class="admin-actions">
+            <button type="button" class="edit-trip">Edit</button>
+            <button type="button" class="delete-trip">Delete</button>
+        </div>
+    </article>
+</template>
+
+<section id="edit-trip-section" hidden>
+    <h2>Edit Trip</h2>
+
+    <!-- The edit form will be added here -->
+</section>
+
+<script src="/js/trips-admin.js" defer></script>
+
+<%- include('../partials/footer') %>

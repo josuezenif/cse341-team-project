@@ -1,4 +1,4 @@
-import { getAllTrips, getTripById } from "../models/trips.js";
+import { deleteTrip, getAllTrips, getTripById, updateTrip } from "../models/trips.js";
 import { getDb } from "../db/connect.js";
 
 const getAllTripsHandler = async (req, res) => {
@@ -67,5 +67,11 @@ async function getTripsList(req, res) {
     });
 };
 
+async function tripsAdminPage (req, res) {
+    return res.render('trips/admin', {
+        title: 'Trip Admin'
+    });
+}
 
-export { getAllTripsHandler, getTripByIdHandler, getTripDetails, getTripsList };
+
+export { getAllTripsHandler, getTripByIdHandler, getTripDetails, getTripsList, tripsAdminPage };
