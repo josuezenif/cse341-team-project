@@ -35,7 +35,7 @@
 <section class="trains-hero">
     <h1><%= title %></h1>
     <section class="users-catalog" aria-live="polite">
-        <h2>Account Details</h2>
+        <span><h2>Account Details</h2> </span>
         <p class="trains-state" id="my-users-status">Loading account details...</p>
         <table id="my-users-list">
             <thead>
@@ -98,7 +98,7 @@
             return;
         }     
         document.getElementById('editUserModal').close();
-        loadUsers('/api/users/all');
+        loadUsers('/api/users/all?page=1&limit=10&sort=email');
     });
 
 async function loadUsers(endpoint) {
@@ -185,7 +185,7 @@ async function loadUsers(endpoint) {
   }
 };
 
-loadUsers('/api/users/all');
+loadUsers('/api/users/all?page=1&limit=10&sort=email');
 </script>
 </main>
 <%- include('partials/footer') %>

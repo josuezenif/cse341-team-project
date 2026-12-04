@@ -170,9 +170,68 @@ const getMyUser = async (req, res) => {
 };
 
 const getUsersList = async (req, res) => {
+    const allowedSortFields = ['name','email','username', 'role'];
+
+    const parsePositiveInteger = (value, defaultValue) => {
+      if (value === undefined) {
+        return defaultValue;
+      }
+
+      const parsed = Number(value);
+      if (!Number.isInteger(parsed) || parsed < 1) { //checks if the page number is negative or NaN
+        return null; // if so, return null/nadda/zlich/nothing
+      }
+
+      return parsed;
+    };
+
     try {
-        const user = await getAllUsers();
-        return res.status(200).json(user);
+        
+        const page = parsePositiveInteger(req.query.page, 1); // 1 is default value
+        const requestedLimit = parsePositiveInteger(req.query.limit, 10); // 10 is default value
+
+        if (!page || !requestedLimit || requestedLimit > 20) { 
+            // if no page or limit, or the limit/page is more than 20
+          return res.status(400).json({ // bad request
+            errors: [{ field: 'pagination', message: 'page and limit must be valid positive numbers. Maximum limit is 20.' }]
+          });
+        }
+
+        const limit = requestedLimit; // this is set for brevity of pagination message at line 218
+
+        if (req.query.sort && !allowedSortFields.includes(req.query.sort)) {
+          return res.status(400).json({ // makes sure that other than allowed sort options means bad request
+            errors: [{ field: 'sort', message: 'sort option is not supported.' }]
+          });
+        }
+
+        const sort = req.query.sort || 'name'; 
+        // since above if statement didn't flash, this gets the sort query parameter
+        const order = req.query.order === 'desc' ? -1 : 1;
+        // this gets the same, but for the order value, if desc set -1; else set 1 [asc]
+
+
+        const {Users, totalItems} = await getAllUsers({filter: {}, page, limit, sort, order});
+
+        const totalPaged = Math.ceil(totalItems / limit);
+
+        if(page > totalPaged){
+          return res.status(400).json({ // bad request
+            errors: [{ field: 'pagination', message: `page must be valid page numbers. Maximum limit is ${totalPaged}` }]
+          });  
+        }
+
+        return res.status(200).json({
+          data: Users,
+          pagination: {
+            page,
+            limit,
+            totalItems, 
+            totalPages: Math.ceil(totalItems / limit), // finds the amount of pages available
+            hasNextPage: page * limit < totalItems, // figures out index of next page, and provides true/false
+            hasPreviousPage: page > 1 // figures out if there is a page before, and provides true/false
+          }
+        });
     } catch (error) {
         console.error('Error fetching my user details:', error);
         return res.status(500).json({
