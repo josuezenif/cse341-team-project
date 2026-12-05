@@ -20,10 +20,8 @@ const parsePositiveInteger = (value, defaultValue) => {
   return parsed;
 };
 
-const parsePage = (sortingFields,inputPage,inputLimit,inputSort,inputOrder) => {
+const parsePage = (inputPage,inputLimit,inputSort,inputOrder) => {
     //console.log(sortingFields);
-
-    const allowedSortFields = [ 'name', 'email', 'role' ];
 
     const page = parsePositiveInteger(inputPage, 1); // 1 is default value
     const requestedLimit = parsePositiveInteger(inputLimit, 10); // 10 is default value
@@ -200,9 +198,29 @@ const getMyUser = async (req, res) => {
 
 const getUsersList = async (req, res) => {
     try {
-        const allowedSortFields = ['name','email', 'role'];
+        const allowedSortFields = [ 'name', 'email', 'role' ];
+        const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-        const {page,limit,sort,order} = parsePage(allowedSortFields,req.query.page,req.query.limit,req.query.sort,req.query.order);
+        let qValue = req.query.q;
+        let qRole = req.query.role;
+
+        if(qRole === 'admin'){
+            qRole = '6afd07a1e936032b20d54690';
+        } 
+        
+        if(qRole === 'customer'){
+            qRole = '6afd07a1e936032b20d5468f';
+        }
+
+        //console.log(qValue);
+        //console.log(qRole);
+
+        const queriedPage = req.query.page;
+        const queriedLimit = req.query.limit; 
+        const queriedSort = req.query.sort;
+        const queriedOrder = req.query.order; 
+
+        const {page,limit,sort,order} = parsePage(queriedPage,queriedLimit,queriedSort,queriedOrder);
 
         if (!page || !limit || limit > 20) { 
                 // if no page or limit, or the limit/page is more than 20
@@ -217,7 +235,39 @@ const getUsersList = async (req, res) => {
           });
         }
 
-        const {Users, totalItems} = await getAllUsers({filter: {}, page, limit, sort, order});
+        let filter = {};
+
+        if(qValue){
+            if (qValue.length > 50) {
+                return res.status(400).json({
+                  errors: [{ field: 'q', message: 'Search text must be between 1 and 50 characters.' }]
+                });
+            }
+        }
+
+        if(qValue && qValue !== "" && qRole !== "all"){
+            filter = {
+              $or: [
+                { name: { $regex: qValue, $options: "i" } },
+                { email: { $regex: qValue, $options: "i" } }
+              ],
+            }
+        } if (qValue && qValue !== "" && qRole === "all") {
+            filter = {
+              $or: [
+                { name: { $regex: qValue, $options: "i" } },
+                { email: { $regex: qValue, $options: "i" } }
+              ]
+            }
+        }
+
+        if (qRole && qRole !== "all") {
+            filter.role = qRole;
+        }
+
+        //console.log(filter);
+
+        const {Users, totalItems} = await getAllUsers({filter, page, limit, sort, order});
 
         const totalPaged = Math.ceil(totalItems / limit);
 

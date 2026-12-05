@@ -1074,6 +1074,8 @@ router.get("/ticket-classes", (req, res, next) => {
  *   get:
  *     summary: Get the current user's record
  *     tags: [Users]
+ *     security:
+ *       - sessionCookie: []
  *     responses:
  *       200:
  *         description: User record returned successfully.
@@ -1102,7 +1104,18 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *   get:
  *     summary: get all User Records
  *     tags: [Users]
- *     parameters:
+ *     security:
+ *       - sessionCookie: []
+ *     parameters: 
+ *      - name: q
+ *        in: query
+ *        schema:
+ *          type: string
+ *      - name: role
+ *        in: query
+ *        schema:
+ *          type: string
+ *          enum: ['admin', 'customer']  
  *      - name: page
  *        in: query
  *        schema:
@@ -1168,6 +1181,8 @@ router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList)
  *   put:
  *     summary: update an User Record
  *     tags: [Users]
+ *     security:
+ *       - sessionCookie: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -1243,6 +1258,8 @@ router.put('/users/edit/:id', requireApiLogin, UpdateUserHandler);
  *   delete:
  *     summary: remove an User Record
  *     tags: [Users]
+ *     security:
+ *       - sessionCookie: []
  *     parameters:
  *       - in: path
  *         name: id

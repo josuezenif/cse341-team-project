@@ -33,20 +33,34 @@
 
 <main>
 <section class="trains-hero">
-    <h1><%= title %></h1>
+    <span><h1><%= title %></h1> 
+      <form id="search"> 
+        <label for="keyword">Search</label><input id="keyword" name="keyword" type="text" value="" placeholder="insert word to search by">
+        
+        <label for="roleFilter">Role</label> 
+        <select name="roleFilter" id="roleFilter"> 
+          <option value="all" selected>All</option> 
+          <option value="admin">Admin</option> 
+          <option value="customer">Customer</option> 
+        </select>
+
+      </form>
+  </span>
     <section class="users-catalog" aria-live="polite">
         <span><h2>Account Details</h2>
           <form id="pagination">
             <label for="page">Page</label>
             <input id="page" name="page" type="number" value="1" min="1">
           
+            <label for="sort">Sort</label>
             <select id="sort" name="sort">
-              <option value="" selected>Click To Sort</option>
+              <option value="" selected>None</option>
               <option value="name">Name</option>
               <option value="email">Email</option>
               <option value="role">Role</option>
             </select>
             
+
             <label for="limit">Limit</label>
             <input id="limit" name="limit" type="text" value="10">
 
@@ -81,6 +95,7 @@
     const usersList = document.getElementById("my-users-rows");
 
     let sortOption = ``
+    let roleOption = ``;
     
     const showUserMessage = (message) => {
         userstatusElement.textContent = message;
@@ -94,10 +109,42 @@
         return element;
     };
 
+    // searching functionality elements
+    let searchData = document.getElementById("keyword");
+    let roleSelect = document.getElementById("roleFilter");
+    let roleData = roleSelect.selectedOptions[0]?.value
+
+    let searchPoint = ``;
+
+    //console.log(searchData.value);
+    //console.log(roleData);
+
+    // sorting functionality elements
     let pageData = document.getElementById("page");
     let limitData = document.getElementById("limit");
     let sortData = document.getElementById("sort");
     let orderData = document.getElementById("order").value;
+    
+    document.getElementById("search").addEventListener("input", () => {
+
+      searchData = document.getElementById("keyword");
+      roleSelect = document.getElementById("roleFilter");
+      roleData = roleSelect.selectedOptions[0]?.value
+
+      if (roleData !== 'all'){
+        roleOption = `&role=${roleData}`;
+      }else{
+        roleOption = '';
+      }
+
+      if(searchData.value == '' && roleOption == ''){
+        searchPoint = `/api/users/all?page=${pageData.value}&limit=${limitData.value}${sortOption}&order=${orderData}`;
+      }else {
+        searchPoint = `/api/users/all?q=${searchData.value}${roleOption}&page=${pageData.value}&limit=${limitData.value}${sortOption}&order=${orderData}`;
+      }
+
+      loadUsers(searchPoint);
+    });
 
     document.getElementById("pagination").addEventListener("change", () => {
       
@@ -106,13 +153,13 @@
       sortData = document.getElementById("sort");
       orderData = document.getElementById("order").value;
 
-      console.log(sortData.value);
+      //console.log(sortData.value);
 
       if (sortData.value){
-        sortOption = `&sort=${sortData.value}`;
+        sortOption = `&sort=${sortData}`;
       }
 
-      console.log(sortOption);
+      //console.log(sortOption);
       
       loadUsers(`/api/users/all?page=${pageData.value}&limit=${limitData.value}${sortOption}&order=${orderData}`);
     });
