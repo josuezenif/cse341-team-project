@@ -25,6 +25,54 @@ const createAdminAgent = async () => {
   return agent;
 };
 
+const createReadAgent = async (roleName, email) => {
+  const role = await Role.findOne({ name: roleName });
+  expect(role).not.toBeNull();
+
+  const password = 'read-test-password';
+  await User.create({
+    name: 'Read Test User',
+    email,
+    passwordHash: await bcrypt.hash(password, 4),
+    role: role._id
+  });
+
+  const agent = request.agent(app);
+  const loginResponse = await agent.post('/login').type('form').send({
+    email,
+    password
+  });
+
+  expect(loginResponse.status).toBe(302);
+  expect(loginResponse.headers.location).toBe(
+    roleName === 'admin' ? '/admin-dashboard' : '/dashboard'
+  );
+  return agent;
+};
+
+const insertReadBooking = async ({
+  id,
+  email,
+  ticketClass = 'standard',
+  createdAt = new Date('2026-01-01T12:00:00.000Z')
+}) => {
+  await getDb().collection('bookings').insertOne({
+    id,
+    passengers: [{
+      firstName: 'Read',
+      lastName: 'Test',
+      email,
+      phone: '+81 90-1234-5678'
+    }],
+    scheduleId: '1',
+    tripId: 'alpine-panorama',
+    ticketClass,
+    selectedDay: 'monday',
+    createdAt,
+    updatedAt: createdAt
+  });
+};
+
 describe('Bookings', () => {
   test('Swagger UI is available', async () => {
     const response = await request(app).get('/api-docs/');
@@ -86,12 +134,132 @@ describe('Bookings', () => {
     expect(missingPageResponse.status).toBe(404);
   });
 
-  test('GET /api/bookings returns an empty array when there are no bookings', async () => {
-    const agent = await createAdminAgent();
-    const response = await agent.get('/api/bookings');
+  describe('Booking API read endpoints', () => {
+    test('GET /api/bookings returns an empty page when there are no bookings', async () => {
+      const agent = await createReadAgent('admin', 'read-empty-admin@example.com');
+      const response = await agent.get('/api/bookings');
 
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual([]);
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        data: [],
+        pagination: {
+          page: 1,
+          limit: 10,
+          totalItems: 0,
+          totalPages: 0
+        }
+      });
+    });
+
+    test('GET /api/bookings returns booking data and pagination to an admin', async () => {
+      await insertReadBooking({
+        id: 'JRREADADMIN001',
+        email: 'admin-list@example.com',
+        ticketClass: 'standard',
+        createdAt: new Date('2026-01-01T12:00:00.000Z')
+      });
+      await insertReadBooking({
+        id: 'JRREADADMIN002',
+        email: 'admin-list@example.com',
+        ticketClass: 'premium',
+        createdAt: new Date('2026-01-02T12:00:00.000Z')
+      });
+      const agent = await createReadAgent('admin', 'read-list-admin@example.com');
+
+      const response = await agent.get('/api/bookings');
+
+      expect(response.status).toBe(200);
+      expect(response.body.pagination).toEqual({
+        page: 1,
+        limit: 10,
+        totalItems: 2,
+        totalPages: 1
+      });
+      expect(response.body.data.map(({ id }) => id)).toEqual([
+        'JRREADADMIN002',
+        'JRREADADMIN001'
+      ]);
+      expect(response.body.data[0]).toMatchObject({
+        tripId: 'alpine-panorama',
+        scheduleId: '1',
+        ticketClass: 'premium',
+        passengers: [{ firstName: 'Read', lastName: 'Test' }]
+      });
+      expect(response.body.data[0]).not.toHaveProperty('_id');
+    });
+
+    test('GET /api/bookings denies unauthenticated requests', async () => {
+      const response = await request(app).get('/api/bookings');
+
+      expect(response.status).toBe(401);
+      expect(response.body.error.code).toBe('UNAUTHENTICATED');
+    });
+
+    test('GET /api/bookings denies standard customers', async () => {
+      const agent = await createReadAgent('customer', 'read-list-customer@example.com');
+
+      const response = await agent.get('/api/bookings');
+
+      expect(response.status).toBe(403);
+      expect(response.body.error.code).toBe('FORBIDDEN');
+    });
+
+    test('GET /api/bookings/:bookingId returns a booking and returns 404 for an unknown reference', async () => {
+      await insertReadBooking({
+        id: 'JRREADBYID001',
+        email: 'by-id@example.com'
+      });
+
+      const response = await request(app).get('/api/bookings/JRREADBYID001');
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        id: 'JRREADBYID001',
+        tripId: 'alpine-panorama',
+        scheduleId: '1',
+        ticketClass: 'standard',
+        passengers: [{ firstName: 'Read', lastName: 'Test', email: 'by-id@example.com' }]
+      });
+      expect(response.body).not.toHaveProperty('_id');
+
+      const missingResponse = await request(app).get('/api/bookings/JRREADMISSING001');
+      expect(missingResponse.status).toBe(404);
+      expect(missingResponse.body.error.code).toBe('NOT_FOUND');
+    });
+
+    test('GET /api/bookings/me returns only bookings for the signed-in customer', async () => {
+      await insertReadBooking({
+        id: 'JRREADMINE001',
+        email: 'read-owner@example.com'
+      });
+      await insertReadBooking({
+        id: 'JRREADOTHER001',
+        email: 'another-customer@example.com'
+      });
+      const agent = await createReadAgent('customer', 'read-owner@example.com');
+
+      const response = await agent.get('/api/bookings/me');
+
+      expect(response.status).toBe(200);
+      expect(response.body).toHaveLength(1);
+      expect(response.body[0]).toMatchObject({
+        id: 'JRREADMINE001',
+        tripId: 'alpine-panorama',
+        scheduleId: '1',
+        passengers: [{
+          firstName: 'Read',
+          lastName: 'Test',
+          email: 'read-owner@example.com'
+        }]
+      });
+      expect(response.body.map(({ id }) => id)).not.toContain('JRREADOTHER001');
+    });
+
+    test('GET /api/bookings/me denies unauthenticated requests', async () => {
+      const response = await request(app).get('/api/bookings/me');
+
+      expect(response.status).toBe(401);
+      expect(response.body.error.code).toBe('UNAUTHENTICATED');
+    });
   });
 
   test('booking API creates and retrieves a booking by ID', async () => {
