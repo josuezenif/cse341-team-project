@@ -114,6 +114,8 @@
     let roleSelect = document.getElementById("roleFilter");
     let roleData = roleSelect.selectedOptions[0]?.value
 
+    let searchPoint = ``;
+
     //console.log(searchData.value);
     //console.log(roleData);
 
@@ -135,7 +137,11 @@
         roleOption = '';
       }
 
-      const searchPoint = `/api/users/search?q=${searchData.value}${roleOption}`;
+      if(searchData.value == '' && roleOption == ''){
+        searchPoint = `/api/users/all?page=${pageData.value}&limit=${limitData.value}${sortOption}&order=${orderData}`;
+      }else {
+        searchPoint = `/api/users/search?q=${searchData.value}${roleOption}`;
+      }
 
       console.log(searchPoint);
 
