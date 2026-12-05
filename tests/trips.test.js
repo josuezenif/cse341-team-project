@@ -38,14 +38,45 @@ describe('GET /api/trips', () => {
     });
 });
 
-describe('POST /api/trips', () => {
-    test('Creates a new trip and returns 201', async () => {
-        const trip = Trips.findOne({ id: 'alpine-panorama' });
+describe('PUT /api/trips', () => {
+    test('Edits an existing trip and returns 200', async () => {
+        const trip = await Trips.findOne({ id: 'alpine-panorama' });
 
-        const response = (await request(app).post('/api/trips')).send({
-            trip: [{
-                tripId: trip._id.toString()
-            }]
+        expect(trip).not.toBeNull();
+
+        const response = await request(app).put(`/api/trips/${trip.id}`).send({
+            // id: trip.id,
+            name: 'test trip japan',
+            description: 'test japan in central region',
+            region: 'central',
+            startStation: "nagoya",
+            endStation: "toyama",
+            duration: "4.5 hours",
+            distance: 200,
+            highlights: [
+                "Mount Tateyama views",
+                "Hida River gorge",
+                "Traditional alpine villages"
+            ],
+            bestSeason: "autumn",
+            operatingMonths: [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+            ],
+            imageUrl: "/images/routes/alpine-panorama.png"
         });
+
+        expect(response.status).toBe(200);
+        expect(response.body).toHaveProperty('distance');
+        expect(response.body).toEqual(expect.objectContaining({
+            id: trip.id,
+            name: 'test trip japan'
+        }));
     });
 });
