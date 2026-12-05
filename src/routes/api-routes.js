@@ -674,7 +674,7 @@ router.get('/schedules', requireApiRole('admin'), getAllSchedulesHandler);
  *             schema:
  *               $ref: '#/components/schemas/PaginatedTrains'
  *       400:
- *         description: Invalid pagination or sort parameters
+ *         description: Invalid pagination, sort, or order parameters
  *         content:
  *           application/json:
  *             schema:

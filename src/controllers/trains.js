@@ -64,7 +64,18 @@ export const getTrainsPaginated = async (req, res, next) => {
     const page = parsePositiveInteger(req.query.page, 1);
     const limit = parsePositiveInteger(req.query.limit, 10);
     const sort = req.query.sort || 'name'; // 'name' is default value if no 'sort' value is added
-    const order = req.query.order === 'desc' ? -1 : 1; // default order 'desc'
+    const orderParam = req.query.order || 'asc';
+
+    if (!['asc', 'desc'].includes(orderParam)) {
+      return res.status(400).json({
+        errors: [{
+          field: 'order',
+          message: 'Order must be either asc or desc'
+        }]
+      });
+    }
+
+    const order = orderParam === 'desc' ? -1 : 1;
     const powerSource = req.query.powerSource;
 
     const filter = {}; // addind filters by power
