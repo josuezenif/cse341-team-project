@@ -1,5 +1,4 @@
 import Trips from "./schemas/trips.js";
-import { getDb } from "../db/connect.js";
 
 const getAllTrips = async ({
     filter = {},
@@ -19,4 +18,19 @@ const getTripById = async (tripId) => {
     return trip;
 }
 
-export { getAllTrips, getTripById };
+const updateTrip = async (tripId, tripData) => {
+    return Trips.findOneAndUpdate(
+        { id: tripId },
+        { $set: tripData },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+}
+
+const deleteTrip = async (tripId) => {
+    return Trips.findOneAndDelete({ id: tripId });
+}
+
+export { getAllTrips, getTripById, updateTrip, deleteTrip };

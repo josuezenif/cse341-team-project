@@ -1,5 +1,5 @@
 import express from 'express';
-import { getTripDetails, getTripsList } from '../controllers/trips.js';
+import { getTripDetails, getTripsList, tripsAdminPage } from '../controllers/trips.js';
 import {
     renderRegisterPage,
     renderLoginPage,
@@ -42,5 +42,7 @@ router.get('/logout', logout);
 // Admin dashboard page
 router.get('/admin-dashboard', noStore, requirePageRole('admin'), renderAdminDashboard);
 
+// Trip admin page
+router.get('/trips-admin', noStore, requirePageRole('admin'), tripsAdminPage);
 
 export { router };
