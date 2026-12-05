@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { describe, expect, test } from 'vitest';
 import request from 'supertest';
 import app from '../app.js';
+import Trips from '../src/models/schemas/trips.js';
 
 describe('GET /api/trips', () => {
     test('returns all trips from db', async () => {
@@ -34,5 +35,17 @@ describe('GET /api/trips', () => {
                 message: 'Trip not found given id!'
             }
         );
+    });
+});
+
+describe('POST /api/trips', () => {
+    test('Creates a new trip and returns 201', async () => {
+        const trip = Trips.findOne({ id: 'alpine-panorama' });
+
+        const response = (await request(app).post('/api/trips')).send({
+            trip: [{
+                tripId: trip._id.toString()
+            }]
+        });
     });
 });
