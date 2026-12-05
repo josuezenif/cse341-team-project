@@ -4,6 +4,8 @@ import { getAllStations, getStationById } from "../controllers/stations.js";
 import { requireApiLogin, requireApiRole } from "../middleware/auth.js";
 import {
   createBookingHandler,
+  updateBookingHandler,
+  deleteBookingHandler,
   getAllBookings,
   getBookingByIdHandler,
   getMyBookings
@@ -116,6 +118,7 @@ const router = express.Router();
  *           type: string
  *         email:
  *           type: string
+ *           format: email
  *         phone:
  *           type: string
  *     CreateBooking:
@@ -135,7 +138,23 @@ const router = express.Router();
  *           example: alpine-panorama
  *         ticketClass:
  *           type: string
+ *           enum: [standard, premium, first]
  *           example: standard
+ *         selectedDay:
+ *           type: string
+ *           example: monday
+ *     UpdateBooking:
+ *       type: object
+ *       required: [passengers, ticketClass, selectedDay]
+ *       properties:
+ *         passengers:
+ *           type: array
+ *           minItems: 1
+ *           items:
+ *             $ref: '#/components/schemas/BookingPassenger'
+ *         ticketClass:
+ *           type: string
+ *           enum: [standard, premium, first]
  *         selectedDay:
  *           type: string
  *           example: monday
@@ -788,6 +807,47 @@ router.get('/stations/:id', getStationById);
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
+ *             examples:
+ *               missingPassengers:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: passengers must be a non-empty array.
+ *               wrongFieldType:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: tripId must be a string.
+ *               invalidEmail:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: passengers[0].email must be a valid email address.
+ *               unknownTrip:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: tripId does not match an existing trip.
+ *               mismatchedSchedule:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: scheduleId does not belong to tripId.
+ *               unavailableDay:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: selectedDay is not available for scheduleId.
+ *               unsupportedTicketClass:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: "ticketClass must be one of: standard, premium, first."
+ *               unavailableTicketClass:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: ticketClass is not available on selectedDay.
  *       409:
  *         description: Booking reference conflict
  *         content:
@@ -866,7 +926,151 @@ router.get('/bookings/me', requireApiLogin, getMyBookings);
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
+ *   put:
+ *     summary: Replace the editable fields of a booking
+ *     tags: [Bookings]
+ *     security:
+ *       - sessionCookie: []
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         description: The booking reference
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdateBooking'
+ *           example:
+ *             ticketClass: standard
+ *             selectedDay: monday
+ *             passengers:
+ *               - firstName: Alex
+ *                 lastName: Smith
+ *                 email: alex@example.com
+ *                 phone: "+81 90-1234-5678"
+ *     responses:
+ *       200:
+ *         description: The updated booking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Booking'
+ *       400:
+ *         description: Invalid booking fields
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *             examples:
+ *               fieldNotAllowed:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: tripId is not allowed.
+ *               invalidEmail:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: passengers[0].email must be a valid email address.
+ *               unavailableDay:
+ *                 value:
+ *                   error:
+ *                     code: VALIDATION_ERROR
+ *                     message: selectedDay is not available for scheduleId.
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *             example:
+ *               error:
+ *                 code: UNAUTHENTICATED
+ *                 message: You must be signed in to access this resource.
+ *       403:
+ *         description: The user does not own the booking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *             example:
+ *               error:
+ *                 code: FORBIDDEN
+ *                 message: You do not have permission to access this page.
+ *       404:
+ *         description: Booking not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *             example:
+ *               error:
+ *                 code: NOT_FOUND
+ *                 message: Booking not found.
+ *       500:
+ *         description: Internal service error while updating the booking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *   delete:
+ *     summary: Permanently delete a booking
+ *     tags: [Bookings]
+ *     security:
+ *       - sessionCookie: []
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         description: The booking reference
+ *         schema:
+ *           type: string
+ *     responses:
+ *       204:
+ *         description: Booking deleted
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *             example:
+ *               error:
+ *                 code: UNAUTHENTICATED
+ *                 message: You must be signed in to access this resource.
+ *       403:
+ *         description: The user does not own the booking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *             example:
+ *               error:
+ *                 code: FORBIDDEN
+ *                 message: You do not have permission to access this page.
+ *       404:
+ *         description: Booking not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *             example:
+ *               error:
+ *                 code: NOT_FOUND
+ *                 message: Booking not found.
+ *       500:
+ *         description: Internal service error while deleting the booking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
  */
+router.put('/bookings/:bookingId', requireApiLogin, updateBookingHandler);
+router.delete('/bookings/:bookingId', requireApiLogin, deleteBookingHandler);
 router.get('/bookings/:bookingId', getBookingByIdHandler);
 
 /**
