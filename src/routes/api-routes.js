@@ -951,7 +951,16 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *     tags: [Users]
  *     security:
  *       - sessionCookie: []
- *     parameters:
+ *     parameters: 
+ *      - name: q
+ *        in: query
+ *        schema:
+ *          type: string
+ *      - name: role
+ *        in: query
+ *        schema:
+ *          type: string
+ *          enum: ['admin', 'customer']  
  *      - name: page
  *        in: query
  *        schema:
@@ -1010,60 +1019,6 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *               $ref: '#/components/schemas/ApiError'
  */
 router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList);
-
-/**
- * @swagger
- * /api/users/search:
- *   get:
- *     summary: get User Records by role filter and keyword search
- *     tags: [Users]
- *     security:
- *       - sessionCookie: []
- *     parameters: 
- *      - name: query
- *        in: query
- *        schema:
- *          type: string
- *      - name: role
- *        in: query
- *        schema:
- *          type: string
- *          enum: ['admin', 'customer']  
- *     responses:
- *       200:
- *         description: List of users with role information is provided.
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Users'
- *       400:
- *         description: bad request.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Users'
- *       401:
- *         description: User not signed-in.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Users'
- *       403:
- *         description: User not authorized for resource.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Users'
- *       500:
- *         description: Internal service error while retrieving ticket classes.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ApiError'
- */
-router.get('/users/search', requireApiLogin, requireApiRole('admin'), getUsersList);
 
 /**
  * @swagger

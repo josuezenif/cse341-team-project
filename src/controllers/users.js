@@ -196,34 +196,6 @@ const getMyUser = async (req, res) => {
     }
 };
 
-const searchTerm = (userDetails,query,role) => {
-    const allowedFilterFields = ['admin','customer'];
-
-    const filterOption = role.trim().toLowerCase();
-    const searchText = query.trim().toLowerCase();
-
-    console.log(searchText);
-    
-    if (filterOption && !allowedFilterFields.includes(filterOption)) {
-        return res.status(400).json({ // makes sure that other than allowed sort options means bad request
-          errors: [{ field: 'role', message: 'role option is not supported.' }]
-        })
-    };
-    
-    const outputFilter = filterOption;
-
-    if (!searchText || searchText.length > 50) {
-        return res.status(400).json({
-          errors: [{ field: 'q', message: 'Search text must be between 1 and 50 characters.' }]
-        });
-    }
-
-    const filteredQuery = searchText.toLowerCase().includes(outputfilter);
-
-    //return tempValue;
-};
-
-
 const getUsersList = async (req, res) => {
     try {
         const allowedSortFields = [ 'name', 'email', 'role' ];
@@ -265,9 +237,28 @@ const getUsersList = async (req, res) => {
 
         let filter = {};
 
-        if(qValue && qValue !== ""){
-            filter.name = {$regex: qValue};
-            filter.email ={$regex: qValue};
+        if(qValue){
+            if (qValue.length > 50) {
+                return res.status(400).json({
+                  errors: [{ field: 'q', message: 'Search text must be between 1 and 50 characters.' }]
+                });
+            }
+        }
+
+        if(qValue && qValue !== "" && qRole !== "all"){
+            filter = {
+              $or: [
+                { name: { $regex: qValue, $options: "i" } },
+                { email: { $regex: qValue, $options: "i" } }
+              ],
+            }
+        } if (qValue && qValue !== "" && qRole === "all") {
+            filter = {
+              $or: [
+                { name: { $regex: qValue, $options: "i" } },
+                { email: { $regex: qValue, $options: "i" } }
+              ]
+            }
         }
 
         if (qRole && qRole !== "all") {

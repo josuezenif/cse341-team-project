@@ -125,7 +125,7 @@
     let sortData = document.getElementById("sort");
     let orderData = document.getElementById("order").value;
     
-    document.getElementById("search").addEventListener("change", () => {
+    document.getElementById("search").addEventListener("input", () => {
 
       searchData = document.getElementById("keyword");
       roleSelect = document.getElementById("roleFilter");
@@ -140,7 +140,7 @@
       if(searchData.value == '' && roleOption == ''){
         searchPoint = `/api/users/all?page=${pageData.value}&limit=${limitData.value}${sortOption}&order=${orderData}`;
       }else {
-        searchPoint = `/api/users/search?q=${searchData.value}${roleOption}`;
+        searchPoint = `/api/users/all?q=${searchData.value}${roleOption}&page=${pageData.value}&limit=${limitData.value}${sortOption}&order=${orderData}`;
       }
 
       loadUsers(searchPoint);
