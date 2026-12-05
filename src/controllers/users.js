@@ -223,41 +223,27 @@ const searchTerm = (userDetails,query,role) => {
     //return tempValue;
 };
 
-const getSearch = async(req,res) => {
-    const values = req.query;
-    const qValue = req.query.q;
-    const role = req.query.role;
-
-    console.log(qValue);
-    console.log(role);
-    
-    const queriedPage = req.query.page;
-    const queriedLimit = req.query.limit; 
-    const queriedSort = req.query.sort;
-    const queriedOrder = req.query.order; 
-    const {page,limit,sort,order} = parsePage(queriedPage,queriedLimit,queriedSort,queriedOrder);
-
-    const {Users, totalItems} = await getAllUsers({filter: {}, page, limit, sort, order});
-
-    const totalPaged = Math.ceil(totalItems / limit);
-
-    return res.status(200).json({
-          data: values,
-          pagination: {
-            page,
-            limit,
-            totalItems, 
-            totalPages: Math.ceil(totalItems / limit), // finds the amount of pages available
-            hasNextPage: page * limit < totalItems, // figures out index of next page, and provides true/false
-            hasPreviousPage: page > 1 // figures out if there is a page before, and provides true/false
-          }
-});
-
-};
 
 const getUsersList = async (req, res) => {
     try {
         const allowedSortFields = [ 'name', 'email', 'role' ];
+        const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+        let qValue = req.query.q;
+        let qRole = req.query.role;
+        
+        if(qRole === 'undefined'){
+            qRole = '';
+        };
+
+        if(qRole === 'admin'){
+            qRole = '6afd07a1e936032b20d54690';
+        } else {
+            qRole = '6afd07a1e936032b20d5468f';
+        };
+
+        //console.log(qValue);
+        //console.log(qRole);
 
         const queriedPage = req.query.page;
         const queriedLimit = req.query.limit; 
@@ -279,7 +265,20 @@ const getUsersList = async (req, res) => {
           });
         }
 
-        const {Users, totalItems} = await getAllUsers({filter: {}, page, limit, sort, order});
+        let filter = {};
+
+        if(qValue && qValue !== ""){
+            filter.name = {$regex: qValue};
+            filter.email ={$regex: qValue};
+        }
+
+        if (qRole && qRole !== "") {
+            filter.role = qRole;
+        }
+
+        //console.log(filter);
+
+        const {Users, totalItems} = await getAllUsers({filter, page, limit, sort, order});
 
         const totalPaged = Math.ceil(totalItems / limit);
 
@@ -419,6 +418,5 @@ export {
     getMyUser,
     getUsersList,
     UpdateUserHandler,
-    removeUserHandler,
-    getSearch
+    removeUserHandler
 };

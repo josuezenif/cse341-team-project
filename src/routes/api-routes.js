@@ -9,7 +9,7 @@ import {
   getMyBookings
 } from "../controllers/bookings.js";
 import { getAllTicketClassesHandler, getTicketClassesForDayHandler } from "../controllers/ticket-classes.js";
-import {getMyUser, getSearch, getUsersList, removeUserHandler, UpdateUserHandler} from "../controllers/users.js";
+import {getMyUser, getUsersList, removeUserHandler, UpdateUserHandler} from "../controllers/users.js";
 import { getTrainsPaginated } from "../controllers/trains.js";
 
 const router = express.Router();
@@ -1063,7 +1063,7 @@ router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList)
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  */
-router.get('/users/search', requireApiLogin, requireApiRole('admin'), getSearch);
+router.get('/users/search', requireApiLogin, requireApiRole('admin'), getUsersList);
 
 /**
  * @swagger
