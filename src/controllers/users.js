@@ -230,6 +230,29 @@ const getSearch = async(req,res) => {
 
     console.log(qValue);
     console.log(role);
+    
+    const queriedPage = req.query.page;
+    const queriedLimit = req.query.limit; 
+    const queriedSort = req.query.sort;
+    const queriedOrder = req.query.order; 
+    const {page,limit,sort,order} = parsePage(queriedPage,queriedLimit,queriedSort,queriedOrder);
+
+    const {Users, totalItems} = await getAllUsers({filter: {}, page, limit, sort, order});
+
+    const totalPaged = Math.ceil(totalItems / limit);
+
+    return res.status(200).json({
+          data: values,
+          pagination: {
+            page,
+            limit,
+            totalItems, 
+            totalPages: Math.ceil(totalItems / limit), // finds the amount of pages available
+            hasNextPage: page * limit < totalItems, // figures out index of next page, and provides true/false
+            hasPreviousPage: page > 1 // figures out if there is a page before, and provides true/false
+          }
+});
+
 };
 
 const getUsersList = async (req, res) => {
