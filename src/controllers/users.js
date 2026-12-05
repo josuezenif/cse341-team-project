@@ -9,6 +9,35 @@ const passwordMeetsRequirements = (password) => (
     && /\d/.test(password)
 );
 
+const parsePositiveInteger = (value, defaultValue) => {
+  if (value === undefined) {
+    return defaultValue;
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) { //checks if the page number is negative or NaN
+    return null; // if so, return null/nadda/zlich/nothing
+  }
+  return parsed;
+};
+
+const parsePage = (sortingFields,inputPage,inputLimit,inputSort,inputOrder) => {
+    //console.log(sortingFields);
+
+    const allowedSortFields = [ 'name', 'email', 'role' ];
+
+    const page = parsePositiveInteger(inputPage, 1); // 1 is default value
+    const requestedLimit = parsePositiveInteger(inputLimit, 10); // 10 is default value
+
+    const limit = requestedLimit; // this is set for brevity of pagination message
+    
+    const sort = inputSort || 'name'; 
+    // since above if statement didn't flash, this gets the sort query parameter
+    const order = inputOrder === 'desc' ? -1 : 1;
+    // this gets the same, but for the order value, if desc set -1; else set 1 [asc]
+
+    return {page, limit, sort, order};
+};
+
 const renderRegisterPage = (req, res) => {
     if (req.user) {
         return res.redirect(userDashboardUrl(req.user));
@@ -171,8 +200,44 @@ const getMyUser = async (req, res) => {
 
 const getUsersList = async (req, res) => {
     try {
-        const user = await getAllUsers();
-        return res.status(200).json(user);
+        const allowedSortFields = ['name','email', 'role'];
+
+        const {page,limit,sort,order} = parsePage(allowedSortFields,req.query.page,req.query.limit,req.query.sort,req.query.order);
+
+        if (!page || !limit || limit > 20) { 
+                // if no page or limit, or the limit/page is more than 20
+                return res.status(400).json({ // bad request
+                errors: [{ field: 'pagination', message: 'page and limit must be valid positive numbers. Maximum limit is 20.' }]
+            });
+        }
+
+        if (sort && !allowedSortFields.includes(sort)) {
+          return res.status(400).json({ // makes sure that other than allowed sort options means bad request
+            errors: [{ field: 'sort', message: 'sort option is not supported.' }]
+          });
+        }
+
+        const {Users, totalItems} = await getAllUsers({filter: {}, page, limit, sort, order});
+
+        const totalPaged = Math.ceil(totalItems / limit);
+
+        if(page > totalPaged){
+          return res.status(400).json({ // bad request
+            errors: [{ field: 'pagination', message: `page must be valid page numbers. Maximum limit is ${totalPaged}` }]
+          });  
+        }
+
+        return res.status(200).json({
+          data: Users,
+          pagination: {
+            page,
+            limit,
+            totalItems, 
+            totalPages: Math.ceil(totalItems / limit), // finds the amount of pages available
+            hasNextPage: page * limit < totalItems, // figures out index of next page, and provides true/false
+            hasPreviousPage: page > 1 // figures out if there is a page before, and provides true/false
+          }
+        });
     } catch (error) {
         console.error('Error fetching my user details:', error);
         return res.status(500).json({
@@ -195,13 +260,13 @@ const UpdateUserHandler = async (req, res) => {
             id = req.params.id;
             console.log(`Admin update: ${id}`)
         }
+        
+        const userIds = await findUserById(id);
+        const _id = userIds._id;
 
-        const userRecords = await getAllUsers(); //get list of users
-        const userIds = userRecords.map((user) => user._id.toString()); // get a list of user Id's to test against
+        // console.log(_id.toString()); // used for testing if the User id collection worked or not
 
-        //console.log(userIds); // used for testing if the userRecords mapping of their id's into an arry worked or not
-
-        if (!userIds.includes(id)) {// if no id is present in current users, error 404 is sent
+        if (!id === _id.toString()) {// if no id is present in current users, error 404 is sent
             return res.status(404).json({ error: "User not found." });
         }
 
@@ -239,7 +304,7 @@ const UpdateUserHandler = async (req, res) => {
         }
 
         // Add your authorization check here: verify req.user can edit this user ID.
-        const user = await updateUser(id, updates);
+        const user = await updateUser(_id, updates);
 
         return res.status(200).json({ user });
 
@@ -265,12 +330,12 @@ const removeUserHandler = async (req, res) => {
         console.log(`Admin delete: ${id}`)
     }
 
-    const userRecords = await getAllUsers(); //get list of users
-    const userIds = userRecords.map((user) => user._id.toString()); // get a list of user Id's to test against
+    const userIds = await findUserById(id);
+    const _id = userIds._id;
 
-    //console.log(userIds); // used for testing if the userRecords mapping of their id's into an arry worked or not
-
-    if (!userIds.includes(id)) {// if no id is present in current users, error 404 is sent
+    // console.log(_id.toString()); // used for testing if the User id collection worked or not
+    
+    if (!id === _id.toString()) {// if no id is present in current users, error 404 is sent
         return res.status(404).json({ error: "User not found." });
     }
 

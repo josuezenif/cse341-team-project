@@ -1102,6 +1102,30 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *   get:
  *     summary: get all User Records
  *     tags: [Users]
+ *     parameters:
+ *      - name: page
+ *        in: query
+ *        schema:
+ *          type: integer
+ *          default: 1
+ *          minimum: 1
+ *      - name: limit
+ *        in: query
+ *        schema:
+ *          type: integer
+ *          default: 10
+ *          minimum: 1
+ *          maximum: 20
+ *      - name: sort
+ *        in: query
+ *        schema:
+ *          type: string
+ *          enum: [name, password, email]
+ *      - name: order
+ *        in: query
+ *        schema:
+ *          type: string
+ *          enum: [asc, desc] 
  *     responses:
  *       200:
  *         description: List of users with role information is provided.
@@ -1111,6 +1135,12 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *               type: array
  *               items:
  *                 $ref: '#/components/schemas/Users'
+ *       400:
+ *         description: bad request.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
  *       401:
  *         description: User not signed-in.
  *         content:

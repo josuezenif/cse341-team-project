@@ -20,9 +20,16 @@ const createUser = async (name, email, password) => {
     return user;
 }
 
-const getAllUsers = async() => {
-    const user = User.find({}).populate('role').lean();
-    return user;
+const getAllUsers = async({filter = {}, page, limit, sort, order}) => {
+    const skip = (page -1) * limit; // sets starting index for API data collection
+    const sortOptions = {[sort]: order}; // sets the field to sort by AND whether it is asc/desc
+
+    const [Users, totalItems] = await Promise.all([
+        User.find(filter).sort(sortOptions).skip(skip).limit(limit).populate('role').lean(),
+        User.countDocuments(filter) // tallies up how many records go through
+    ]);
+
+    return {Users, totalItems};
 }
 
 const findUserByEmail = async (email) => {
@@ -32,6 +39,8 @@ const findUserByEmail = async (email) => {
 
 const updateUser = async (userId, updates) => {
     const changes = {...updates };
+
+    console.log(changes);
 
     if (typeof changes.role === "string") {
     const roleDoc = await Role.findOne({ name: changes.role });
@@ -47,6 +56,7 @@ const updateUser = async (userId, updates) => {
     returnDocument: "after",
     runValidators: true
   }).populate("role", "name");
+  
     return user;
 };
 
