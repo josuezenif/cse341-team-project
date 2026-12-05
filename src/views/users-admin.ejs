@@ -35,15 +35,14 @@
 <section class="trains-hero">
     <span><h1><%= title %></h1> 
       <form id="search"> 
-        <label for="keyword">Search</label><input id="keyword" type="text">
-        <label for="filter">Role</label> 
+        <label for="keyword">Search</label><input id="keyword" name="keyword" type="text" value="" placeholder="insert word to search by">
         
-        <select name="role" id="filter"> 
+        <label for="roleFilter">Role</label> 
+        <select name="roleFilter" id="roleFilter"> 
+          <option value="all" selected>All</option> 
           <option value="admin">Admin</option> 
           <option value="customer">Customer</option> 
         </select>
-        
-        <button type="submit">Search</button>
       </form>
   </span>
     <section class="users-catalog" aria-live="polite">
@@ -95,6 +94,7 @@
     const usersList = document.getElementById("my-users-rows");
 
     let sortOption = ``
+    let roleOption = ``;
     
     const showUserMessage = (message) => {
         userstatusElement.textContent = message;
@@ -108,10 +108,38 @@
         return element;
     };
 
+    // searching functionality elements
+    let searchData = document.getElementById("keyword");
+    let roleSelect = document.getElementById("roleFilter");
+    let roleData = roleSelect.selectedOptions[0]?.value
+
+    console.log(searchData.value);
+    console.log(roleData);
+
+    // sorting functionality elements
     let pageData = document.getElementById("page");
     let limitData = document.getElementById("limit");
     let sortData = document.getElementById("sort");
     let orderData = document.getElementById("order").value;
+    
+    document.getElementById("search").addEventListener("change", () => {
+
+      searchData = document.getElementById("keyword");
+      roleSelect = document.getElementById("roleFilter");
+      roleData = roleSelect.selectedOptions[0]?.value
+
+      if (roleData !== 'all'){
+        roleOption = `&role=${roleData}`;
+      }else{
+        roleOption = '';
+      }
+
+      const searchPoint = `/api/users/search?q=${searchData.value}${roleOption}`;
+
+      console.log(searchPoint);
+
+      loadUsers(searchPoint);
+    });
 
     document.getElementById("pagination").addEventListener("change", () => {
       
@@ -123,7 +151,7 @@
       //console.log(sortData.value);
 
       if (sortData.value){
-        sortOption = `&sort=${sortData.value}`;
+        sortOption = `&sort=${sortData}`;
       }
 
       //console.log(sortOption);

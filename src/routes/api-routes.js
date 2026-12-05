@@ -9,7 +9,7 @@ import {
   getMyBookings
 } from "../controllers/bookings.js";
 import { getAllTicketClassesHandler, getTicketClassesForDayHandler } from "../controllers/ticket-classes.js";
-import {getMyUser, getUsersList, removeUserHandler, UpdateUserHandler} from "../controllers/users.js";
+import {getMyUser, getSearch, getUsersList, removeUserHandler, UpdateUserHandler} from "../controllers/users.js";
 import { getTrainsPaginated } from "../controllers/trains.js";
 
 const router = express.Router();
@@ -919,6 +919,8 @@ router.get("/ticket-classes", (req, res, next) => {
  *   get:
  *     summary: Get the current user's record
  *     tags: [Users]
+ *     security:
+ *       - sessionCookie: []
  *     responses:
  *       200:
  *         description: User record returned successfully.
@@ -947,6 +949,8 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *   get:
  *     summary: get all User Records
  *     tags: [Users]
+ *     security:
+ *       - sessionCookie: []
  *     parameters:
  *      - name: page
  *        in: query
@@ -1009,10 +1013,66 @@ router.get('/users/all', requireApiLogin, requireApiRole('admin'), getUsersList)
 
 /**
  * @swagger
+ * /api/users/search:
+ *   get:
+ *     summary: get User Records by role filter and keyword search
+ *     tags: [Users]
+ *     security:
+ *       - sessionCookie: []
+ *     parameters: 
+ *      - name: query
+ *        in: query
+ *        schema:
+ *          type: string
+ *      - name: role
+ *        in: query
+ *        schema:
+ *          type: string
+ *          enum: ['admin', 'customer']  
+ *     responses:
+ *       200:
+ *         description: List of users with role information is provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Users'
+ *       400:
+ *         description: bad request.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       401:
+ *         description: User not signed-in.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       403:
+ *         description: User not authorized for resource.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Users'
+ *       500:
+ *         description: Internal service error while retrieving ticket classes.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.get('/users/search', requireApiLogin, requireApiRole('admin'), getSearch);
+
+/**
+ * @swagger
  * /api/users/edit/{id}:
  *   put:
  *     summary: update an User Record
  *     tags: [Users]
+ *     security:
+ *       - sessionCookie: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -1088,6 +1148,8 @@ router.put('/users/edit/:id', requireApiLogin, UpdateUserHandler);
  *   delete:
  *     summary: remove an User Record
  *     tags: [Users]
+ *     security:
+ *       - sessionCookie: []
  *     parameters:
  *       - in: path
  *         name: id

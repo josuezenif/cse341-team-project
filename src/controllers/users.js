@@ -20,10 +20,8 @@ const parsePositiveInteger = (value, defaultValue) => {
   return parsed;
 };
 
-const parsePage = (sortingFields,inputPage,inputLimit,inputSort,inputOrder) => {
+const parsePage = (inputPage,inputLimit,inputSort,inputOrder) => {
     //console.log(sortingFields);
-
-    const allowedSortFields = [ 'name', 'email', 'role' ];
 
     const page = parsePositiveInteger(inputPage, 1); // 1 is default value
     const requestedLimit = parsePositiveInteger(inputLimit, 10); // 10 is default value
@@ -198,11 +196,52 @@ const getMyUser = async (req, res) => {
     }
 };
 
+const searchTerm = (userDetails,query,role) => {
+    const allowedFilterFields = ['admin','customer'];
+
+    const filterOption = role.trim().toLowerCase();
+    const searchText = query.trim().toLowerCase();
+
+    console.log(searchText);
+    
+    if (filterOption && !allowedFilterFields.includes(filterOption)) {
+        return res.status(400).json({ // makes sure that other than allowed sort options means bad request
+          errors: [{ field: 'role', message: 'role option is not supported.' }]
+        })
+    };
+    
+    const outputFilter = filterOption;
+
+    if (!searchText || searchText.length > 50) {
+        return res.status(400).json({
+          errors: [{ field: 'q', message: 'Search text must be between 1 and 50 characters.' }]
+        });
+    }
+
+    const filteredQuery = searchText.toLowerCase().includes(outputfilter);
+
+    //return tempValue;
+};
+
+const getSearch = async(req,res) => {
+    const values = req.query;
+    const qValue = req.query.q;
+    const role = req.query.role;
+
+    console.log(qValue);
+    console.log(role);
+};
+
 const getUsersList = async (req, res) => {
     try {
-        const allowedSortFields = ['name','email', 'role'];
+        const allowedSortFields = [ 'name', 'email', 'role' ];
 
-        const {page,limit,sort,order} = parsePage(allowedSortFields,req.query.page,req.query.limit,req.query.sort,req.query.order);
+        const queriedPage = req.query.page;
+        const queriedLimit = req.query.limit; 
+        const queriedSort = req.query.sort;
+        const queriedOrder = req.query.order; 
+
+        const {page,limit,sort,order} = parsePage(queriedPage,queriedLimit,queriedSort,queriedOrder);
 
         if (!page || !limit || limit > 20) { 
                 // if no page or limit, or the limit/page is more than 20
@@ -357,5 +396,6 @@ export {
     getMyUser,
     getUsersList,
     UpdateUserHandler,
-    removeUserHandler
+    removeUserHandler,
+    getSearch
 };
