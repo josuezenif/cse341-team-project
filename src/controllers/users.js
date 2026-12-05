@@ -231,16 +231,14 @@ const getUsersList = async (req, res) => {
 
         let qValue = req.query.q;
         let qRole = req.query.role;
-        
-        if(qRole === 'undefined'){
-            qRole = '';
-        };
 
         if(qRole === 'admin'){
             qRole = '6afd07a1e936032b20d54690';
-        } else {
+        } 
+        
+        if(qRole === 'customer'){
             qRole = '6afd07a1e936032b20d5468f';
-        };
+        }
 
         //console.log(qValue);
         //console.log(qRole);
@@ -272,7 +270,7 @@ const getUsersList = async (req, res) => {
             filter.email ={$regex: qValue};
         }
 
-        if (qRole && qRole !== "") {
+        if (qRole && qRole !== "all") {
             filter.role = qRole;
         }
 
