@@ -36,6 +36,27 @@ const hookTrainsCatalog = () => {
 
     window.addEventListener('popstate', () => {
         fetchTrains(getPageFromURL());
+        
+        const searchInput = document.getElementById('train-search');
+        const powerSourceSelect = document.getElementById('powerSource');
+        const sortSelect = document.getElementById('train-sort');
+        const orderSelect = document.getElementById('train-order');
+        
+        if (searchInput) {
+            searchInput.value = getTrainSearchFromURL();
+        }
+    
+        if (powerSourceSelect) {
+            powerSourceSelect.value = getPowerSourceFromURL();
+        }
+    
+        if (sortSelect) {
+            sortSelect.value = getTrainSortFromURL();
+        }
+    
+        if (orderSelect) {
+            orderSelect.value = getTrainOrderFromURL();
+        }
     });
 
     fetchTrains(getPageFromURL());
@@ -47,8 +68,22 @@ let totalTrainPages = 0;
 
 function getPowerSourceFromURL() {
     const params = new URLSearchParams(window.location.search);
-
     return params.get('powerSource') || '';
+}
+
+function getTrainSearchFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('search') || '';
+}
+
+function getTrainSortFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('sort') || 'name';
+}
+
+function getTrainOrderFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('order') || 'asc';
 }
 
 function getPageFromURL() {
@@ -60,17 +95,32 @@ function getPageFromURL() {
 
 // Changing URL when filtering trains.
 const hookPowerSourceSorter = () => {
+    const searchInput = document.getElementById('train-search');
     const powerSourceSelect = document.getElementById('powerSource');
+    const sortSelect = document.getElementById('train-sort');
+    const orderSelect = document.getElementById('train-order');
 
-    if (!powerSourceSelect) {
+    if (!searchInput || !powerSourceSelect || !sortSelect || !orderSelect) {
         return;
     }
-
+    searchInput.value = getTrainSearchFromURL();
     powerSourceSelect.value = getPowerSourceFromURL();
+    sortSelect.value = getTrainSortFromURL();
+    orderSelect.value = getTrainOrderFromURL();
 
-    powerSourceSelect.addEventListener('change', () => {
+    const updateFilters = () => {
         const params = new URLSearchParams(window.location.search);
+
+        const search = searchInput.value.trim();
         const powerSource = powerSourceSelect.value;
+        const sort = sortSelect.value;
+        const order = orderSelect.value;
+
+        if (search) {
+            params.set('search', search);
+        } else {
+            params.delete('search');
+        }
 
         if (powerSource) {
             params.set('powerSource', powerSource);
@@ -78,14 +128,22 @@ const hookPowerSourceSorter = () => {
             params.delete('powerSource');
         }
 
-        // Reset pagination when changing the filter.
+        params.set('sort', sort);
+        params.set('order', order);
+
+        // Reset pagination when changing filters or sorting.
         params.set('page', '1');
 
         const newURL = `${window.location.pathname}?${params.toString()}`;
         window.history.pushState({}, '', newURL);
 
         fetchTrains(1);
-    });
+    };
+
+    searchInput.addEventListener('change', updateFilters);
+    powerSourceSelect.addEventListener('change', updateFilters);
+    sortSelect.addEventListener('change', updateFilters);
+    orderSelect.addEventListener('change', updateFilters);
 };
 
 async function fetchTrains(page = 1, updateHistory = false) {
@@ -104,21 +162,34 @@ async function fetchTrains(page = 1, updateHistory = false) {
     }
 
     const powerSource = getPowerSourceFromURL();
-
+    const search = getTrainSearchFromURL();
+    const sort = getTrainSortFromURL();
+    const order = getTrainOrderFromURL();
+    
     if (powerSourceSelect) {
         powerSourceSelect.value = powerSource;
     }
-
+    
     const params = new URLSearchParams(window.location.search);
+    
     params.set('page', String(page));
     params.set('limit', '10');
-
+    
+    if (search) {
+        params.set('search', search);
+    } else {
+        params.delete('search');
+    }
+    
     if (powerSource) {
         params.set('powerSource', powerSource);
     } else {
         params.delete('powerSource');
     }
-
+    
+    params.set('sort', sort);
+    params.set('order', order);
+    
     if (updateHistory) {
         const newURL = `${window.location.pathname}?${params.toString()}`;
         window.history.pushState({}, '', newURL);
