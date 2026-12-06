@@ -2,210 +2,12 @@ import { getDb } from '../db/connect.js';
 import { generateBookingId } from '../includes/helpers.js';
 import {
     createBooking,
-    updateBooking,
-    deleteBooking,
     getBookingsPage,
     getBookingById,
-    bookingBelongsToPassenger,
     getBookingsByPassengerEmail
 } from '../models/bookings.js';
 import { getTicketClassesForDay } from '../models/ticket-classes.js';
 import { BOOKING_TICKET_CLASSES } from '../models/booking-constants.js';
-import { isAdmin } from '../middleware/auth.js';
-
-const PASSENGER_FIELDS = new Set(['firstName', 'lastName', 'email', 'phone']);
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-class BookingValidationError extends Error {
-    constructor(message) {
-        super(message);
-        this.name = 'BookingValidationError';
-        this.code = 'VALIDATION_ERROR';
-    }
-}
-
-const failBookingValidation = (message) => {
-    throw new BookingValidationError(message);
-};
-
-const isPlainObject = (value) => (
-    value !== null && typeof value === 'object' && !Array.isArray(value)
-);
-
-const requiredString = (source, field, errorField = field) => {
-    if (!Object.prototype.hasOwnProperty.call(source, field)
-        || source[field] === null
-        || source[field] === undefined) {
-        return failBookingValidation(`${errorField} is required.`);
-    }
-    if (typeof source[field] !== 'string') {
-        return failBookingValidation(`${errorField} must be a string.`);
-    }
-
-    const value = source[field].trim();
-    if (!value) {
-        return failBookingValidation(`${errorField} is required.`);
-    }
-    return value;
-};
-
-const validateBookingPayload = async (
-    payload,
-    { booking = null, rejectUnknownFields = false } = {}
-) => {
-    if (!isPlainObject(payload)) {
-        return failBookingValidation('booking body must be an object.');
-    }
-
-    if (rejectUnknownFields) {
-        for (const field of Object.keys(payload)) {
-            if (!['ticketClass', 'selectedDay', 'passengers'].includes(field)) {
-                return failBookingValidation(`${field} is not allowed.`);
-            }
-        }
-    }
-
-    const tripId = booking
-        ? requiredString(booking, 'tripId')
-        : requiredString(payload, 'tripId');
-    const scheduleId = booking
-        ? requiredString(booking, 'scheduleId')
-        : requiredString(payload, 'scheduleId');
-    const ticketClass = requiredString(payload, 'ticketClass').toLowerCase();
-    const selectedDay = requiredString(payload, 'selectedDay').toLowerCase();
-
-    if (!Array.isArray(payload.passengers) || payload.passengers.length === 0) {
-        return failBookingValidation('passengers must be a non-empty array.');
-    }
-
-    const passengers = payload.passengers.map((passenger, index) => {
-        const fieldPrefix = `passengers[${index}]`;
-        if (!isPlainObject(passenger)) {
-            return failBookingValidation(`${fieldPrefix} must be an object.`);
-        }
-
-        if (rejectUnknownFields) {
-            for (const field of Object.keys(passenger)) {
-                if (!PASSENGER_FIELDS.has(field)) {
-                    return failBookingValidation(`${fieldPrefix}.${field} is not allowed.`);
-                }
-            }
-        }
-
-        const firstName = requiredString(
-            passenger,
-            'firstName',
-            `${fieldPrefix}.firstName`
-        );
-        const lastName = requiredString(
-            passenger,
-            'lastName',
-            `${fieldPrefix}.lastName`
-        );
-        const email = requiredString(
-            passenger,
-            'email',
-            `${fieldPrefix}.email`
-        ).toLowerCase();
-        const phone = requiredString(
-            passenger,
-            'phone',
-            `${fieldPrefix}.phone`
-        );
-        if (!EMAIL_PATTERN.test(email)) {
-            return failBookingValidation(`${fieldPrefix}.email must be a valid email address.`);
-        }
-
-        return { firstName, lastName, email, phone };
-    });
-
-    const db = getDb();
-    const trip = await db.collection('trips').findOne({ id: tripId });
-    if (!trip) {
-        return failBookingValidation('tripId does not match an existing trip.');
-    }
-
-    const numericScheduleId = Number(scheduleId);
-    const schedule = Number.isSafeInteger(numericScheduleId)
-        ? await db.collection('schedules').findOne({ id: numericScheduleId })
-        : null;
-    if (!schedule || schedule.tripId !== tripId) {
-        return failBookingValidation('scheduleId does not belong to tripId.');
-    }
-
-    if (!Array.isArray(schedule.daysOfWeek)
-        || !schedule.daysOfWeek.includes(selectedDay)) {
-        return failBookingValidation('selectedDay is not available for scheduleId.');
-    }
-
-    if (!BOOKING_TICKET_CLASSES.includes(ticketClass)) {
-        return failBookingValidation(
-            `ticketClass must be one of: ${BOOKING_TICKET_CLASSES.join(', ')}.`
-        );
-    }
-
-    const ticketClasses = await getTicketClassesForDay(selectedDay);
-    const selectedClass = ticketClasses.find((ticket) => ticket.class === ticketClass);
-    if (!selectedClass?.available) {
-        return failBookingValidation('ticketClass is not available on selectedDay.');
-    }
-
-    return {
-        tripId,
-        scheduleId,
-        ticketClass,
-        selectedDay,
-        passengers
-    };
-};
-
-const createValidatedBooking = async (payload) => {
-    const bookingData = await validateBookingPayload(payload);
-    return createBooking({
-        ...bookingData,
-        id: generateBookingId()
-    });
-};
-
-const sendApiError = (res, status, code, message) => res.status(status).json({
-    error: { code, message }
-});
-
-const sendBookingValidationError = (res, error) => sendApiError(
-    res,
-    400,
-    'VALIDATION_ERROR',
-    error.code === 'VALIDATION_ERROR' ? error.message : 'The booking details are invalid.'
-);
-
-const sendInternalBookingError = (res) => sendApiError(
-    res,
-    500,
-    'INTERNAL_ERROR',
-    'Something went wrong. Please try again later.'
-);
-
-const findMutableBooking = async (req, res) => {
-    const { bookingId } = req.params;
-    if (typeof bookingId !== 'string') {
-        sendApiError(res, 400, 'VALIDATION_ERROR', 'bookingId must be a string.');
-        return null;
-    }
-
-    const booking = await getBookingById(bookingId);
-    if (!booking) {
-        sendApiError(res, 404, 'NOT_FOUND', 'Booking not found.');
-        return null;
-    }
-
-    if (!isAdmin(req.user)
-        && !await bookingBelongsToPassenger(bookingId, req.user.email)) {
-        sendApiError(res, 403, 'FORBIDDEN', 'You do not have permission to access this page.');
-        return null;
-    }
-
-    return booking;
-};
 
 const queryParameterIsRepeatedOrNested = (req, name) => (
     (req.query[name] !== null && typeof req.query[name] === 'object')
@@ -354,7 +156,10 @@ const getBookingByIdHandler = async (req, res) => {
 
 const createBookingHandler = async (req, res) => {
     try {
-        const booking = await createValidatedBooking(req.body);
+        const booking = await createBooking({
+            ...req.body,
+            id: generateBookingId()
+        });
 
         return res
             .status(201)
@@ -362,66 +167,19 @@ const createBookingHandler = async (req, res) => {
             .json(booking);
     } catch (error) {
         console.error('Error creating booking:', error);
-        if (error.code === 'VALIDATION_ERROR' || error.name === 'ValidationError') {
-            return sendBookingValidationError(res, error);
-        }
-        if (error.code === 11000) {
-            return sendApiError(
-                res,
-                409,
-                'CONFLICT',
-                'A booking with this reference already exists.'
-            );
-        }
-        return sendInternalBookingError(res);
-    }
-};
+        const status = error.name === 'ValidationError' ? 400 : error.code === 11000 ? 409 : 500;
+        const message = status === 400
+            ? 'The booking details are invalid.'
+            : status === 409
+                ? 'A booking with this reference already exists.'
+                : 'Unable to save your booking right now.';
 
-const updateBookingHandler = async (req, res) => {
-    try {
-        const booking = await findMutableBooking(req, res);
-        if (!booking) {
-            return undefined;
-        }
-
-        const changes = await validateBookingPayload(req.body, {
-            booking,
-            rejectUnknownFields: true
+        return res.status(status).json({
+            error: {
+                code: status === 400 ? 'VALIDATION_ERROR' : status === 409 ? 'CONFLICT' : 'INTERNAL_ERROR',
+                message: status === 500 ? 'Something went wrong. Please try again later.' : message
+            }
         });
-        const updatedBooking = await updateBooking(booking.id, {
-            ticketClass: changes.ticketClass,
-            selectedDay: changes.selectedDay,
-            passengers: changes.passengers
-        });
-
-        if (!updatedBooking) {
-            return sendApiError(res, 404, 'NOT_FOUND', 'Booking not found.');
-        }
-        return res.status(200).json(updatedBooking);
-    } catch (error) {
-        console.error('Error updating booking:', error);
-        if (error.code === 'VALIDATION_ERROR' || error.name === 'ValidationError') {
-            return sendBookingValidationError(res, error);
-        }
-        return sendInternalBookingError(res);
-    }
-};
-
-const deleteBookingHandler = async (req, res) => {
-    try {
-        const booking = await findMutableBooking(req, res);
-        if (!booking) {
-            return undefined;
-        }
-
-        const deleted = await deleteBooking(booking.id);
-        if (!deleted) {
-            return sendApiError(res, 404, 'NOT_FOUND', 'Booking not found.');
-        }
-        return res.status(204).end();
-    } catch (error) {
-        console.error('Error deleting booking:', error);
-        return sendInternalBookingError(res);
     }
 };
 
@@ -488,15 +246,10 @@ const bookingFormPage = async (req, res) => {
 const processBookingRequest = async (req, res) => {
     try {
         const db = getDb();
-        const body = isPlainObject(req.body) ? req.body : {};
-        const scheduleIdValue = typeof body.scheduleId === 'string'
-            ? body.scheduleId.trim()
-            : '';
-        const numericScheduleId = Number(scheduleIdValue);
 
-        const schedule = Number.isSafeInteger(numericScheduleId)
-            ? await db.collection('schedules').findOne({ id: numericScheduleId })
-            : null;
+        const schedule = await db.collection('schedules').findOne({
+            id: Number(req.body.scheduleId)
+        });
 
         if (!schedule || !schedule.status) {
             return res.status(400).type('text').send(
@@ -504,9 +257,7 @@ const processBookingRequest = async (req, res) => {
             );
         }
 
-        const selectedDay = typeof body.selectedDay === 'string'
-            ? body.selectedDay.trim().toLowerCase()
-            : '';
+        const selectedDay = req.body.selectedDay?.trim().toLowerCase();
 
         if (!schedule.daysOfWeek.includes(selectedDay)) {
             return res.status(400).type('text').send(
@@ -517,7 +268,7 @@ const processBookingRequest = async (req, res) => {
         const ticketClasses = await getTicketClassesForDay(selectedDay);
 
         const selectedClass = ticketClasses.find(
-            (ticket) => ticket.class === body.ticketClass
+            (ticket) => ticket.class === req.body.ticketClass
         );
 
         if (!selectedClass || !selectedClass.available) {
@@ -526,15 +277,16 @@ const processBookingRequest = async (req, res) => {
             );
         }
 
-        const booking = await createValidatedBooking(body);
+        const booking = await createBooking({
+            ...req.body,
+            id: generateBookingId()
+        });
 
         return res.redirect(`/trips/confirmation/${booking.id}`);
     } catch (error) {
         console.error('Error creating booking:', error);
-        const isValidationError = error.code === 'VALIDATION_ERROR'
-            || error.name === 'ValidationError';
-        const status = isValidationError ? 400 : error.code === 11000 ? 409 : 500;
-        const message = isValidationError
+        const status = error.name === 'ValidationError' ? 400 : error.code === 11000 ? 409 : 500;
+        const message = status === 400
             ? 'The booking details are invalid. Please check the passenger and trip information.'
             : status === 409
                 ? 'A booking with this reference already exists. Please submit again.'
@@ -594,8 +346,6 @@ export {
     bookingFormPage,
     bookingsAdminPage,
     createBookingHandler,
-    updateBookingHandler,
-    deleteBookingHandler,
     getBookingByIdHandler,
     getAllBookings,
     processBookingRequest,
