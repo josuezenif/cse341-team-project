@@ -235,6 +235,272 @@ describe('Bookings', () => {
       expect(response.body.data[0]).not.toHaveProperty('_id');
     });
 
+    test('GET /api/bookings paginates newest bookings without duplicates or skips', async () => {
+      for (let index = 0; index < 5; index += 1) {
+        await insertReadBooking({
+          id: `JRPAGE${String(index + 1).padStart(3, '0')}`,
+          email: `page-${index + 1}@example.com`,
+          createdAt: new Date(Date.UTC(2026, 1, index + 1))
+        });
+      }
+      const agent = await createReadAgent('admin', 'read-pagination-admin@example.com');
+      const expectedPages = [
+        ['JRPAGE005', 'JRPAGE004'],
+        ['JRPAGE003', 'JRPAGE002'],
+        ['JRPAGE001']
+      ];
+      const returnedReferences = [];
+
+      for (let index = 0; index < expectedPages.length; index += 1) {
+        const page = index + 1;
+        const response = await agent.get('/api/bookings').query({ page, limit: 2 });
+
+        expect(response.status).toBe(200);
+        expect(response.body.pagination).toEqual({
+          page,
+          limit: 2,
+          totalItems: 5,
+          totalPages: 3
+        });
+        const references = response.body.data.map(({ id }) => id);
+        expect(references).toEqual(expectedPages[index]);
+        returnedReferences.push(...references);
+      }
+
+      expect(returnedReferences).toEqual([
+        'JRPAGE005',
+        'JRPAGE004',
+        'JRPAGE003',
+        'JRPAGE002',
+        'JRPAGE001'
+      ]);
+      expect(new Set(returnedReferences).size).toBe(returnedReferences.length);
+    });
+
+    test('GET /api/bookings filters by ticket class and paginates matching bookings only', async () => {
+      await insertReadBooking({
+        id: 'JRCLASSSTANDARD001',
+        email: 'class-standard@example.com',
+        ticketClass: 'standard',
+        createdAt: new Date('2026-02-01T12:00:00.000Z')
+      });
+      await insertReadBooking({
+        id: 'JRCLASSPREMIUM001',
+        email: 'class-premium-one@example.com',
+        ticketClass: 'premium',
+        createdAt: new Date('2026-02-02T12:00:00.000Z')
+      });
+      await insertReadBooking({
+        id: 'JRCLASSFIRST001',
+        email: 'class-first@example.com',
+        ticketClass: 'first',
+        createdAt: new Date('2026-02-03T12:00:00.000Z')
+      });
+      await insertReadBooking({
+        id: 'JRCLASSPREMIUM002',
+        email: 'class-premium-two@example.com',
+        ticketClass: 'premium',
+        createdAt: new Date('2026-02-04T12:00:00.000Z')
+      });
+      const agent = await createReadAgent('admin', 'read-ticket-class-admin@example.com');
+
+      const firstPage = await agent.get('/api/bookings')
+        .query({ ticketClass: 'premium', page: 1, limit: 1 });
+      expect(firstPage.status).toBe(200);
+      expect(firstPage.body.data.map(({ id }) => id)).toEqual(['JRCLASSPREMIUM002']);
+      expect(firstPage.body.data.every(({ ticketClass }) => ticketClass === 'premium')).toBe(true);
+      expect(firstPage.body.pagination).toEqual({
+        page: 1,
+        limit: 1,
+        totalItems: 2,
+        totalPages: 2
+      });
+
+      const secondPage = await agent.get('/api/bookings')
+        .query({ ticketClass: 'premium', page: 2, limit: 1 });
+      expect(secondPage.status).toBe(200);
+      expect(secondPage.body.data.map(({ id }) => id)).toEqual(['JRCLASSPREMIUM001']);
+      expect(secondPage.body.pagination).toEqual({
+        page: 2,
+        limit: 1,
+        totalItems: 2,
+        totalPages: 2
+      });
+    });
+
+    test('GET /api/bookings applies inclusive UTC date bounds independently and with ticket class', async () => {
+      await insertReadBooking({
+        id: 'JRDATEBEFORE001',
+        email: 'date-before@example.com',
+        ticketClass: 'standard',
+        createdAt: new Date('2026-04-08T23:59:59.999Z')
+      });
+      await insertReadBooking({
+        id: 'JRDATESTART001',
+        email: 'date-start@example.com',
+        ticketClass: 'standard',
+        createdAt: new Date('2026-04-09T00:00:00.000Z')
+      });
+      await insertReadBooking({
+        id: 'JRDATEPREMIUM001',
+        email: 'date-premium@example.com',
+        ticketClass: 'premium',
+        createdAt: new Date('2026-04-09T12:00:00.000Z')
+      });
+      await insertReadBooking({
+        id: 'JRDATEEND001',
+        email: 'date-end@example.com',
+        ticketClass: 'standard',
+        createdAt: new Date('2026-04-09T23:59:59.999Z')
+      });
+      await insertReadBooking({
+        id: 'JRDATEAFTER001',
+        email: 'date-after@example.com',
+        ticketClass: 'premium',
+        createdAt: new Date('2026-04-10T00:00:00.000Z')
+      });
+      const agent = await createReadAgent('admin', 'read-booking-dates-admin@example.com');
+
+      const startBound = await agent.get('/api/bookings').query({ startDate: '2026-04-09' });
+      expect(startBound.status).toBe(200);
+      expect(startBound.body.data.map(({ id }) => id)).toEqual([
+        'JRDATEAFTER001',
+        'JRDATEEND001',
+        'JRDATEPREMIUM001',
+        'JRDATESTART001'
+      ]);
+      expect(startBound.body.pagination).toEqual({
+        page: 1,
+        limit: 10,
+        totalItems: 4,
+        totalPages: 1
+      });
+
+      const endBound = await agent.get('/api/bookings').query({ endDate: '2026-04-09' });
+      expect(endBound.status).toBe(200);
+      expect(endBound.body.data.map(({ id }) => id)).toEqual([
+        'JRDATEEND001',
+        'JRDATEPREMIUM001',
+        'JRDATESTART001',
+        'JRDATEBEFORE001'
+      ]);
+      expect(endBound.body.pagination.totalItems).toBe(4);
+
+      const combinedFilter = await agent.get('/api/bookings').query({
+        ticketClass: 'standard',
+        startDate: '2026-04-09',
+        endDate: '2026-04-09'
+      });
+      expect(combinedFilter.status).toBe(200);
+      expect(combinedFilter.body.data.map(({ id }) => id)).toEqual([
+        'JRDATEEND001',
+        'JRDATESTART001'
+      ]);
+      expect(combinedFilter.body.data.every(({ ticketClass }) => ticketClass === 'standard'))
+        .toBe(true);
+      expect(combinedFilter.body.pagination).toEqual({
+        page: 1,
+        limit: 10,
+        totalItems: 2,
+        totalPages: 1
+      });
+    });
+
+    test('GET /api/bookings returns empty data and correct pagination for empty result pages', async () => {
+      await insertReadBooking({
+        id: 'JROUTRANGE001',
+        email: 'out-of-range-one@example.com',
+        createdAt: new Date('2026-05-01T12:00:00.000Z')
+      });
+      await insertReadBooking({
+        id: 'JROUTRANGE002',
+        email: 'out-of-range-two@example.com',
+        ticketClass: 'premium',
+        createdAt: new Date('2026-05-02T12:00:00.000Z')
+      });
+      const agent = await createReadAgent('admin', 'read-empty-page-admin@example.com');
+
+      const outOfRangePage = await agent.get('/api/bookings').query({ page: 3, limit: 1 });
+      expect(outOfRangePage.status).toBe(200);
+      expect(outOfRangePage.body.data).toEqual([]);
+      expect(outOfRangePage.body.pagination).toEqual({
+        page: 3,
+        limit: 1,
+        totalItems: 2,
+        totalPages: 2
+      });
+
+      const noMatches = await agent.get('/api/bookings')
+        .query({ ticketClass: 'first', startDate: '2026-05-01', endDate: '2026-05-02' });
+      expect(noMatches.status).toBe(200);
+      expect(noMatches.body.data).toEqual([]);
+      expect(noMatches.body.pagination).toEqual({
+        page: 1,
+        limit: 10,
+        totalItems: 0,
+        totalPages: 0
+      });
+    });
+
+    test.each([
+      {
+        name: 'invalid page',
+        query: 'page=0',
+        message: 'page must be a whole number of 1 or more.'
+      },
+      {
+        name: 'invalid limit',
+        query: 'limit=51',
+        message: 'limit must be a whole number between 1 and 50.'
+      },
+      {
+        name: 'unsupported ticket class',
+        query: 'ticketClass=luxury',
+        message: 'ticketClass must be one of: standard, premium, first.'
+      },
+      {
+        name: 'invalid calendar date',
+        query: 'startDate=2026-02-30',
+        message: 'startDate and endDate must be valid dates in YYYY-MM-DD format.'
+      },
+      {
+        name: 'reversed date range',
+        query: 'startDate=2026-05-02&endDate=2026-05-01',
+        message: 'startDate must not be later than endDate.'
+      },
+      {
+        name: 'repeated page parameter',
+        query: 'page=1&page=2',
+        message: 'page must be a whole number of 1 or more.'
+      },
+      {
+        name: 'repeated ticket-class parameter',
+        query: 'ticketClass=standard&ticketClass=premium',
+        message: 'ticketClass must be one of: standard, premium, first.'
+      },
+      {
+        name: 'nested ticket-class parameter',
+        query: 'ticketClass%5B%24ne%5D=standard',
+        message: 'ticketClass must be one of: standard, premium, first.'
+      },
+      {
+        name: 'nested date parameter',
+        query: 'startDate%5Bvalue%5D=2026-05-01',
+        message: 'startDate and endDate must be valid dates in YYYY-MM-DD format.'
+      }
+    ])('GET /api/bookings rejects $name', async ({ name, query, message }) => {
+      const emailSuffix = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const agent = await createReadAgent('admin', `read-invalid-${emailSuffix}@example.com`);
+
+      const response = await agent.get(`/api/bookings?${query}`);
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toEqual({
+        code: 'VALIDATION_ERROR',
+        message
+      });
+    });
+
     test('GET /api/bookings denies unauthenticated requests', async () => {
       const response = await request(app).get('/api/bookings');
 
@@ -783,8 +1049,8 @@ describe('Bookings', () => {
 
     const bookingsResponse = await agent.get('/api/bookings');
     expect(bookingsResponse.status).toBe(200);
-    expect(bookingsResponse.body).toHaveLength(1);
-    expect(bookingsResponse.body[0]).toMatchObject({
+    expect(bookingsResponse.body.data).toHaveLength(1);
+    expect(bookingsResponse.body.data[0]).toMatchObject({
       tripId: 'alpine-panorama',
       passengers: [{
         firstName: 'Alex',
@@ -793,11 +1059,11 @@ describe('Bookings', () => {
         phone: '+81 90-1234-5678'
       }]
     });
-    expect(bookingsResponse.body[0]).not.toHaveProperty('_id');
+    expect(bookingsResponse.body.data[0]).not.toHaveProperty('_id');
 
     const confirmationResponse = await request(app).get(response.headers.location);
     expect(confirmationResponse.status).toBe(200);
-    expect(confirmationResponse.text).toContain(bookingsResponse.body[0].id);
+    expect(confirmationResponse.text).toContain(bookingsResponse.body.data[0].id);
   });
 
   test('invalid bookings return an error and are not saved', async () => {
@@ -816,7 +1082,15 @@ describe('Bookings', () => {
     expect(response.text).toContain('booking details are invalid');
 
     const bookingsResponse = await agent.get('/api/bookings');
-    expect(bookingsResponse.body).toEqual([]);
+    expect(bookingsResponse.body).toEqual({
+      data: [],
+      pagination: {
+        page: 1,
+        limit: 10,
+        totalItems: 0,
+        totalPages: 0
+      }
+    });
   });
 
   test('legacy booking documents migrate without being discarded', async () => {
