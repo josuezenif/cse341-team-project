@@ -230,6 +230,12 @@ const getUsersList = async (req, res) => {
           });
         }
 
+        if (qRole && !allowedSortFields.includes(qRole)) {
+          return res.status(400).json({ // makes sure that other than allowed sort options means bad request
+            errors: [{ field: 'sort', message: 'sort option is not supported.' }]
+          });
+        }
+
         let filter = {};
 
         if(qValue){
