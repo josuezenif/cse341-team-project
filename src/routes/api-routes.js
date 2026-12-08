@@ -8,6 +8,7 @@ import {
   getBookingByIdHandler,
   getMyBookings
 } from "../controllers/bookings.js";
+import { getSchedulesForTrip, getSchedulesForTripAndMonth } from "../controllers/schedules.js";
 import { getAllTicketClassesHandler, getTicketClassesForDayHandler } from "../controllers/ticket-classes.js";
 import {getMyUser, getUsersList, removeUserHandler, UpdateUserHandler} from "../controllers/users.js";
 import { getTrainsPaginated } from "../controllers/trains.js";
@@ -625,6 +626,80 @@ router.delete('/trips/:id', requireApiRole('admin'), deleteTripHandler);
  *         description: Internal service error
  */
 router.get('/schedules', requireApiRole('admin'), getAllSchedulesHandler);
+
+ /**
+ * @swagger
+ * /api/trips/{id}/schedules:
+ *   get:
+ *     summary: Get schedules by ID
+ *     tags: [Schedules]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Thetrip reference
+ *         schema:
+ *           type: string
+ *     responses: 
+ *       200:
+ *         description: the requested schedules
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Schedules'
+ *       404:
+ *         description: Booking not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *       500:
+ *         description: Internal service error while retrieving the booking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.get('/trips/:id/schedules', getSchedulesForTrip);
+ 
+ /**
+ * @swagger
+ * /api/trips/{id}/schedules?month={month}:
+ *   get:
+ *     summary: Get schedules by ID
+ *     tags: [Schedules]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The trip reference
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: month
+ *         type: string
+ *         description: The month number
+ *     responses: 
+ *       200:
+ *         description: the requested schedules by month
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Schedules'
+ *       404:
+ *         description: Booking not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ *       500:
+ *         description: Internal service error while retrieving the booking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
+ */
+router.get('/trips/:id/schedules', getSchedulesForTripAndMonth);
 
 /**
  * @swagger
