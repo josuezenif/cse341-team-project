@@ -1115,7 +1115,7 @@ router.get('/users/me', requireApiLogin, getMyUser);
  *        in: query
  *        schema:
  *          type: string
- *          enum: ['admin', 'customer']  
+ *          enum: ['admin', 'customer', 'all','yo']  
  *      - name: page
  *        in: query
  *        schema:
