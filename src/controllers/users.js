@@ -200,12 +200,10 @@ const getMyUser = async (req, res) => {
 const getUsersList = async (req, res) => {
     try {
         const allowedSortFields = [ 'name', 'email', 'role' ];
-        const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const allowedRoleFields = [ 'admin', 'customer', 'all' ];
 
         let qValue = req.query.q;
         let qRole = req.query.role;
-
-        qRole = await findRoleByName(qRole);
 
         //console.log(qValue);
         //console.log(qRole);
@@ -230,12 +228,13 @@ const getUsersList = async (req, res) => {
           });
         }
 
-        if (qRole && !allowedSortFields.includes(qRole)) {
+        if (qRole && !allowedRoleFields.includes(qRole)) {
           return res.status(400).json({ // makes sure that other than allowed sort options means bad request
-            errors: [{ field: 'sort', message: 'sort option is not supported.' }]
+            errors: [{ field: 'sort', message: 'role option is not supported.' }]
           });
         }
 
+        qRole = await findRoleByName(qRole);
         let filter = {};
 
         if(qValue){

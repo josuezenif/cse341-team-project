@@ -125,7 +125,8 @@
     let sortData = document.getElementById("sort");
     let orderData = document.getElementById("order").value;
     
-    document.getElementById("search").addEventListener("input", () => {
+    document.getElementById("search").addEventListener("input", (e) => {
+      e.preventDefault();
 
       searchData = document.getElementById("keyword");
       roleSelect = document.getElementById("roleFilter");
