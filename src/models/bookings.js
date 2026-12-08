@@ -16,20 +16,6 @@ const createBooking = async (bookingData) => {
     return booking.save();
 };
 
-const updateBooking = async (id, changes) => bookings
-    .findOneAndUpdate(
-        { id },
-        { $set: changes },
-        { returnDocument: 'after', runValidators: true }
-    )
-    .select('-_id')
-    .lean();
-
-const deleteBooking = async (id) => {
-    const deletedBooking = await bookings.findOneAndDelete({ id }).select('_id').lean();
-    return Boolean(deletedBooking);
-};
-
 const getAllBookings = async () => bookings.find({}).select('-_id').lean();
 
 const getBookingsPage = async ({ page, limit, ticketClass, startDate, endDate }) => {
@@ -64,24 +50,12 @@ const getBookingById = async (id) => bookings.findOne({ id }).select('-_id').lea
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const passengerEmailRegex = (email) => (
-    new RegExp(`^\\s*${escapeRegex(email.trim().toLowerCase())}\\s*$`, 'i')
-);
-
-const bookingBelongsToPassenger = async (id, email) => {
-    if (typeof email !== 'string') {
-        return false;
-    }
-
-    return Boolean(await bookings.exists({
-        id,
-        'passengers.email': passengerEmailRegex(email)
-    }));
-};
-
 const getBookingsByPassengerEmail = async (email) => bookings
     .find({
-        'passengers.email': passengerEmailRegex(email)
+        'passengers.email': {
+            $regex: `^\\s*${escapeRegex(email.trim().toLowerCase())}\\s*$`,
+            $options: 'i'
+        }
     })
     .select({
         _id: 0,
@@ -100,11 +74,8 @@ const getBookingsByPassengerEmail = async (email) => bookings
 
 export {
     createBooking,
-    updateBooking,
-    deleteBooking,
     getAllBookings,
     getBookingsPage,
     getBookingById,
-    bookingBelongsToPassenger,
     getBookingsByPassengerEmail
 };
