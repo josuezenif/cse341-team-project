@@ -1,5 +1,6 @@
-import { createUser, findUserByEmail, findUserById, getAllUsers, updateUser, removeUser, verifyPassword } from '../models/users.js';
+import { createUser, findUserByEmail, findUserById, getAllUsers, updateUser, removeUser, verifyPassword, findRoleByName } from '../models/users.js';
 import { userDashboardUrl, isAdmin } from '../middleware/auth.js';
+import { Role } from '../models/schemas/roles.js';
 
 const passwordMeetsRequirements = (password) => (
     typeof password === 'string'
@@ -204,13 +205,7 @@ const getUsersList = async (req, res) => {
         let qValue = req.query.q;
         let qRole = req.query.role;
 
-        if(qRole === 'admin'){
-            qRole = '6afd07a1e936032b20d54690';
-        } 
-        
-        if(qRole === 'customer'){
-            qRole = '6afd07a1e936032b20d5468f';
-        }
+        qRole = await findRoleByName(qRole);
 
         //console.log(qValue);
         //console.log(qRole);
