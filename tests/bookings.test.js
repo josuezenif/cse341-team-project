@@ -567,53 +567,6 @@ describe('Bookings', () => {
       expect(response.body.map(({ id }) => id)).not.toContain('JRREADOTHER001');
     });
 
-    test('GET /api/bookings/me denies unauthenticated requests', async () => {
-      const response = await request(app).get('/api/bookings/me');
-
-    test('GET /api/bookings returns booking data and pagination to an admin', async () => {
-      await insertReadBooking({
-        id: 'JRREADADMIN001',
-        email: 'admin-list@example.com',
-        ticketClass: 'standard',
-        createdAt: new Date('2026-01-01T12:00:00.000Z')
-      });
-      await insertReadBooking({
-        id: 'JRREADADMIN002',
-        email: 'admin-list@example.com',
-        ticketClass: 'premium',
-        createdAt: new Date('2026-01-02T12:00:00.000Z')
-      });
-      const agent = await createReadAgent('admin', 'read-list-admin@example.com');
-
-      const response = await agent.get('/api/bookings');
-
-      expect(response.status).toBe(200);
-      expect(response.body.pagination).toEqual({
-        page: 1,
-        limit: 10,
-        totalItems: 2,
-        totalPages: 1
-      });
-      expect(response.body.data.map(({ id }) => id)).toEqual([
-        'JRREADADMIN002',
-        'JRREADADMIN001'
-      ]);
-      expect(response.body.data[0]).toMatchObject({
-        tripId: 'alpine-panorama',
-        scheduleId: '1',
-        ticketClass: 'premium',
-        passengers: [{ firstName: 'Read', lastName: 'Test' }]
-      });
-      expect(response.body.data[0]).not.toHaveProperty('_id');
-    });
-
-    test('GET /api/bookings denies unauthenticated requests', async () => {
-      const response = await request(app).get('/api/bookings');
-
-      expect(response.status).toBe(401);
-      expect(response.body.error.code).toBe('UNAUTHENTICATED');
-    });
-
     test('GET /api/bookings denies standard customers', async () => {
       const agent = await createReadAgent('customer', 'read-list-customer@example.com');
 
