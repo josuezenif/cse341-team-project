@@ -27,10 +27,18 @@ const getSchedulesForTrip = async(req,res) =>{
 
 const getSchedulesForTripAndMonth = async(req,res) =>{
     try {
+        const allowedMonthFields = [ 1,2,3,4,5,6,7,8,9,10,11,12 ];
+
         const tripId = req.params.id;
         const month = Number(req.query.month);
 
         const filter = {tripId:tripId}
+
+        if (month && !allowedMonthFields.includes(month)) {
+          return res.status(400).json({ // makes sure that other than allowed sort options means bad request
+            errors: [{ field: 'sort', message: 'role option is not supported.' }]
+          });
+        }
 
         if(month && month !== null){
             filter.operatingMonths = month;

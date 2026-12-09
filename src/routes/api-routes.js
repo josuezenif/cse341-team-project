@@ -668,7 +668,7 @@ router.delete('/trips/:id', requireApiRole('admin'), deleteTripHandler);
  */
 router.get('/schedules', requireApiRole('admin'), getAllSchedulesHandler);
 
- /**
+ /**  
  * @swagger
  * /api/trips/{id}/schedules:
  *   get:
@@ -687,19 +687,25 @@ router.get('/schedules', requireApiRole('admin'), getAllSchedulesHandler);
  *         description: The month number
  *     responses: 
  *       200:
- *         description: the requested schedules by month
+ *         description: the requested schedules (optionally filtered by month)
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Schedules'
+ *       400:
+ *         description: Month value not supported
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ApiError'
  *       404:
- *         description: Booking not found
+ *         description: Schedule not found
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ApiError'
  *       500:
- *         description: Internal service error while retrieving the booking
+ *         description: Internal service error while retrieving the Schedule(s)
  *         content:
  *           application/json:
  *             schema:
