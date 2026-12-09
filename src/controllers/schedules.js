@@ -27,10 +27,16 @@ const getSchedulesForTrip = async(req,res) =>{
 
 const getSchedulesForTripAndMonth = async(req,res) =>{
     try {
-        const {id} = req.params.id;
-        const {month} = Number(req.query.month);
+        const tripId = req.params.id;
+        const month = Number(req.query.month);
 
-        const monthSchedules = await getSchedulesByTripId()
+        const filter = {tripId:tripId}
+
+        if(month && month !== null){
+            filter.operatingMonths = month;
+        }
+
+        const monthSchedules = await getSchedulesByTripId(filter);
 
         if (!monthSchedules) {
             return res.status(404).json({

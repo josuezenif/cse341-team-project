@@ -200,6 +200,47 @@ const router = express.Router();
  *         createdAt:
  *           type: string
  *           format: date-time
+ *     Schedules:
+ *        type: object
+ *        required: id
+ *        properties:
+ *          id:
+ *            type: string
+ *            example: alpine-panorama
+ *            required: true
+ *          departureTime:
+ *            type: string
+ *            format: date-time
+ *            example: "08:30"
+ *            required: true
+ *          arrivalTime:
+ *            type: string
+ *            format: date-time
+ *            example: "13:00"
+ *            required: true
+ *          operatingMonths:
+ *            type: array
+ *            items:
+ *              type: number
+ *            example:
+ *              - 1
+ *              - 2
+ *              - 3
+ *              - 4
+ *          daysOfWeek:
+ *            type: array
+ *            items:
+ *              type: string
+ *            example:
+ *              - monday
+ *              - tuesday
+ *              - wednesday
+ *              - thursday
+ *              - friday
+ *          status: 
+ *            type: boolean
+ *            example: true
+ *            required: true
  *     TicketClass:
  *       type: object
  *       properties:
@@ -637,47 +678,12 @@ router.get('/schedules', requireApiRole('admin'), getAllSchedulesHandler);
  *       - in: path
  *         name: id
  *         required: true
- *         description: Thetrip reference
- *         schema:
- *           type: string
- *     responses: 
- *       200:
- *         description: the requested schedules
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Schedules'
- *       404:
- *         description: Booking not found
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ApiError'
- *       500:
- *         description: Internal service error while retrieving the booking
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ApiError'
- */
-router.get('/trips/:id/schedules', getSchedulesForTrip);
- 
- /**
- * @swagger
- * /api/trips/{id}/schedules?month={month}:
- *   get:
- *     summary: Get schedules by ID
- *     tags: [Schedules]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
  *         description: The trip reference
  *         schema:
  *           type: string
  *       - in: query
  *         name: month
- *         type: string
+ *         type: number
  *         description: The month number
  *     responses: 
  *       200:
