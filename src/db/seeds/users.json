@@ -1,0 +1,112 @@
+[
+    {
+      "_id": "6b11c1c63122812a641e93cb",
+      "name": "<script>alert(1)</script>",
+      "email": "ana@mail.com",
+      "passwordHash": "$2b$04$P7FvOIPY9OJh4yUX1r3g1eDUjgG/Y/uG21yzwPdwaYKE6.ALL8Ili",
+      "role": {
+        "_id": "6afd07a1e936032b20d5468f",
+        "name": "customer"
+      },
+      "__v": 0
+    },
+    {
+      "_id": "6b0073888734427c6ed2af75",
+      "name": "CR7 Ronaldo",
+      "email": "cr7ronaldo@gmail.com",
+      "passwordHash": "$2b$12$b1dZU.sEUF7wc..lCk5Squym9rwMe.EqhD3FKGLAtRqPmJ1dztH/C",
+      "role": {
+        "_id": "6afd07a1e936032b20d5468f",
+        "name": "customer"
+      },
+      "__v": 0
+    },
+    {
+      "_id": "6afe52cd0bf9ea210dbe8108",
+      "name": "Josue Baez",
+      "email": "admin@example.com",
+      "passwordHash": "$2b$12$Z9sS5VcvAkGp5vQSiZG8uudOqtmCFoEJQj1f.et6aFbVG75LdlyQW",
+      "role": {
+        "_id": "6afd07a1e936032b20d5468f",
+        "name": "customer"
+      },
+      "__v": 0
+    },
+    {
+      "_id": "6b0f002d4929579a58c950c4",
+      "name": "Josue Customer",
+      "email": "customer123@gmail.com",
+      "passwordHash": "$2b$12$y8T3LRFw5ApxdziEkpNpM.b5JTzjyG0CdvjxdEmGRW5R2CBNjVHwu",
+      "role": {
+        "_id": "6afd07a1e936032b20d5468f",
+        "name": "customer"
+      },
+      "__v": 0
+    },
+    {
+      "_id": "6aff25d5d10ab465a7c73b43",
+      "name": "Josue Zenif Admin",
+      "email": "josuezenif@gmail.com",
+      "passwordHash": "$2b$12$X5IgDiEVWcu1/CGhGWKE3uOyt6PweFCds8ADGoUtSQLUD3AUovVZC",
+      "role": {
+        "_id": "6afd07a1e936032b20d54690",
+        "name": "admin"
+      },
+      "__v": 0
+    },
+    {
+      "_id": "6b0afc8dc9c913611977aaea",
+      "name": "Mauricio",
+      "email": "leguizamonmauricio7@gmail.com",
+      "passwordHash": "$2b$12$ttSuDcGbvQCEFnr8RrTcvenOS87v5IfkDEGRZ3Caj7N64eqfgRhGa",
+      "role": {
+        "_id": "6afd07a1e936032b20d54690",
+        "name": "admin"
+      },
+      "__v": 0
+    },
+    {
+      "_id": "6b0b07ec5651ab756537f4f2",
+      "name": "Mauricio2",
+      "email": "machi_kpo@hotmail.es",
+      "passwordHash": "$2b$12$JgHRP2CssYJ/MF/P9B4Mb.UtUtxuPMB1Q9OEiuAccAhnupFelDiWm",
+      "role": {
+        "_id": "6afd07a1e936032b20d5468f",
+        "name": "customer"
+      },
+      "__v": 0
+    },
+    {
+      "_id": "6b11c1b9aa36ce1e0d14f9e8",
+      "name": "New User",
+      "email": "new@example.com",
+      "passwordHash": "$2b$12$9Fm8n0ub9fnpv7D9DoXAjeOaBbvrT98rMDN3VLscfGFwScMOdhwPG",
+      "role": {
+        "_id": "6afd07a1e936032b20d5468f",
+        "name": "customer"
+      },
+      "__v": 0
+    },
+    {
+      "_id": "6b0a9baa32e32fd7abe0fe37",
+      "name": "Ryan Eakin",
+      "email": "admin@test-user.com",
+      "passwordHash": "$2b$12$kAexqA2vShzCEkFBRrssmuvpYmrk1GqYwGIR6hacAFm3msO4Epoo.",
+      "role": {
+        "_id": "6afd07a1e936032b20d54690",
+        "name": "admin"
+      },
+      "__v": 0
+    },
+    {
+      "_id": "6b11c1c93122812a641e93cf",
+      "name": "User",
+      "email": "known@example.com",
+      "passwordHash": "$2b$04$u4aCvUdMixSlcMAA9WWGWuiYsoBE/hguml/m.klS2QzO94tmmSmbq",
+      "role": {
+        "_id": "6afd07a1e936032b20d5468f",
+        "name": "customer"
+      },
+      "__v": 0
+    }
+]
