@@ -3,6 +3,7 @@ import schedules from './seeds/schedules.json' with { type: 'json' };
 import stations from './seeds/stations.json' with { type: 'json' };
 import ticketClasses from './seeds/ticket-classes.json' with { type: 'json' };
 import trains from './seeds/trains.json' with { type: 'json' };
+import users from './seeds/users.json' with {type: 'json'};
 
 const starterCollections = [
   ['trips', trips],
