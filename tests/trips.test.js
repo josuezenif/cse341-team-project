@@ -36,3 +36,75 @@ describe('GET /api/trips', () => {
         );
     });
 });
+
+//  Pagination tests
+describe('GET /api/trips pagination', () => {
+    test('Valid pagination for trips', async () => {
+        const response = await request(app).get('/api/trips');
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).toBeInstanceOf(Array);
+        expect(response.body).toEqual(expect.objectContaining({
+            pagination: expect.any(Object)
+        }));
+        expect(response.body.data.length).toBeGreaterThanOrEqual(6);
+    });
+
+    // Testing region filter
+    test('Region filter', async () => {
+        const response = await request(app).get('/api/trips?region=central');
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).not.toBeNull();
+        expect(response.body.pagination.region).toEqual('central');
+    });
+
+    test('Season filter', async () => {
+        const response = await request(app).get('/api/trips?season=spring');
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).not.toBeNull();
+        expect(response.body.pagination.season).toEqual('spring');
+    });
+
+    test('Search filter', async () => {
+        const response = await request(app).get('/api/trips?q=coastal'); // Half of the name / keyword search behavior
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).not.toBeNull();
+        expect(response.body.pagination.search).toEqual('coastal');
+    });
+
+    test('No matches returned', async () => {
+        const response = await request(app).get('/api/trips?season=summer&region=central&limit=5');
+
+        expect(response.status).toBe(200);
+        expect(response.body.data).toEqual([]); // empty array
+        expect(response.body.pagination).toEqual(expect.objectContaining({
+            season: 'summer',
+            region: 'central',
+            limit: 5
+        }));
+    });
+
+    test('GET /api/trips rejects invalid pagination', async () => {
+        const invalidPage = await request(app).get('/api/trips?page=0');
+        const invalidLimit = await request(app).get('/api/trips?limit=101');
+        const invalidSort = await request(app).get('/api/trips?sort=price');
+
+        expect(invalidPage.status).toBe(400);
+        expect(invalidPage.body).toEqual({
+            error: 'The page parameter must be a positive integer.'
+        });
+
+        expect(invalidLimit.status).toBe(400);
+        expect(invalidLimit.body).toEqual({
+            error: 'The limit parameter must be an integer from 1 to 100.'
+        });
+
+        expect(invalidSort.status).toBe(400);
+        expect(invalidSort.body).toEqual({
+            error: 'The sort parameter must be name, region, or bestSeason.'
+        });
+    });
+});
