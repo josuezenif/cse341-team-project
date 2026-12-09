@@ -670,6 +670,20 @@ router.get('/schedules', requireApiRole('admin'), getAllSchedulesHandler);
  *           maximum: 50
  *           default: 10
  *       - in: query
+ *         name: search
+ *         required: false
+ *         description: Search trains by name (case-insensitive partial match).
+ *         schema:
+ *           type: string
+ *           example: Nozomi
+ *       - in: query
+ *         name: powerSource
+ *         required: false
+ *         description: Filter trains by power source.
+ *         schema:
+ *           type: string
+ *           enum: [Steam, Electric, Diesel]
+ *       - in: query
  *         name: sort
  *         required: false
  *         description: Field used to sort the trains.
@@ -693,7 +707,7 @@ router.get('/schedules', requireApiRole('admin'), getAllSchedulesHandler);
  *             schema:
  *               $ref: '#/components/schemas/PaginatedTrains'
  *       400:
- *         description: Invalid pagination or sort parameters
+ *         description: Invalid pagination, search, powerSource, sort, or order parameters
  *         content:
  *           application/json:
  *             schema:

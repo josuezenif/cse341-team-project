@@ -64,13 +64,45 @@ export const getTrainsPaginated = async (req, res, next) => {
     const page = parsePositiveInteger(req.query.page, 1);
     const limit = parsePositiveInteger(req.query.limit, 10);
     const sort = req.query.sort || 'name'; // 'name' is default value if no 'sort' value is added
-    const order = req.query.order === 'desc' ? -1 : 1; // default order 'desc'
-    const powerSource = req.query.powerSource;
+    const orderParam = req.query.order || 'asc';
 
-    const filter = {}; // addind filters by power
+    if (!['asc', 'desc'].includes(orderParam)) {
+      return res.status(400).json({
+        errors: [{
+          field: 'order',
+          message: 'Order must be either asc or desc'
+        }]
+      });
+    }
+
+    const order = orderParam === 'desc' ? -1 : 1;
+    const powerSource = req.query.powerSource;
+    const validPowerSources = ['Steam', 'Electric', 'Diesel'];
+
+    if (powerSource && !validPowerSources.includes(powerSource)) {
+        return res.status(400).json({
+            errors: [{
+                field: 'powerSource',
+                message: 'Power source must be Steam, Electric, or Diesel'
+            }]
+        });
+    }
+    const search = typeof req.query.search === 'string'
+        ? req.query.search.trim()
+        : '';
+
+    const filter = {};
 
     if (powerSource) {
-      filter.powerSource = powerSource;
+        filter.powerSource = powerSource;
+    }
+    if (search) {
+        const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    
+        filter.name = {
+            $regex: escapedSearch,
+            $options: 'i'
+        };
     }
 
     if (!page || !limit || limit > 50) {
