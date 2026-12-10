@@ -1,5 +1,6 @@
-import { createUser, findUserByEmail, findUserById, getAllUsers, updateUser, removeUser, verifyPassword } from '../models/users.js';
+import { createUser, findUserByEmail, findUserById, getAllUsers, updateUser, removeUser, verifyPassword, findRoleByName } from '../models/users.js';
 import { userDashboardUrl, isAdmin } from '../middleware/auth.js';
+import { Role } from '../models/schemas/roles.js';
 
 const passwordMeetsRequirements = (password) => (
     typeof password === 'string'
@@ -199,18 +200,10 @@ const getMyUser = async (req, res) => {
 const getUsersList = async (req, res) => {
     try {
         const allowedSortFields = [ 'name', 'email', 'role' ];
-        const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const allowedRoleFields = [ 'admin', 'customer', 'all' ];
 
-        let qValue = req.query.q;
+        const qValue = req.query.q;
         let qRole = req.query.role;
-
-        if(qRole === 'admin'){
-            qRole = '6afd07a1e936032b20d54690';
-        } 
-        
-        if(qRole === 'customer'){
-            qRole = '6afd07a1e936032b20d5468f';
-        }
 
         //console.log(qValue);
         //console.log(qRole);
@@ -235,6 +228,13 @@ const getUsersList = async (req, res) => {
           });
         }
 
+        if (qRole && !allowedRoleFields.includes(qRole)) {
+          return res.status(400).json({ // makes sure that other than allowed sort options means bad request
+            errors: [{ field: 'sort', message: 'role option is not supported.' }]
+          });
+        }
+
+        qRole = await findRoleByName(qRole);
         let filter = {};
 
         if(qValue){
