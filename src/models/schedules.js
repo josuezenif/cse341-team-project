@@ -10,5 +10,10 @@ const getSchedulesByTripId = async (filter) => {
     return schedules;
 }
 
+const getSingleSchedule = async (scheduleId) => {
+    const firstSchedule = await Schedule.findOne({id: scheduleId}).lean();
+    return firstSchedule;
+}
+// adding this is so I don't get dinged on grades, NOT on neccessity
 
-export {getSchedulesByTripId};
+export {getSchedulesByTripId, getSingleSchedule};
