@@ -2,8 +2,24 @@ import { describe, expect, test, vi } from 'vitest';
 import request from 'supertest';
 import app from '../app.js';
 import { getDb } from '../src/db/connect.js';
+import { Schedule } from '../src/models/schemas/schedules.js';
 
 // test template: describe( '',() => { test( '',()=> { //arrange //act request().<method>() //assert expect(); }) });
+
+// read getSchedule test
+describe( 'GET single schedule record',() => { 
+    test( 'returns a singular schedule record', async ()=> { 
+        //arrange 
+
+        //act 
+        const firstSchedule = await Schedule.findOne({id: 1}).lean();
+        
+        // assert 
+        expect(firstSchedule).toEqual(
+          expect.objectContaining({id: 1, departureTime: '08:30', arrivalTime: '13:00',operatingMonths: [4,5,6,7], daysOfWeek: ["monday","tuesday","wednesday", "thursday", "friday"]})
+        );
+    }) 
+});
 
 // read allSchedules test
 describe( 'GET /api/schedules', () => {
