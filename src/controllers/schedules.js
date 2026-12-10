@@ -24,13 +24,20 @@ const getSingleScheduleHandler = async(req,res) => {
     try{ 
         const id = await req.params.id;
         const singleSchedule = await getSingleSchedule(id);
+
+        if(!singleSchedule){
+            return res.status(404).json({
+                message: 'Could not find schedule.'
+            });
+        };
+
         return res.status(200).json(singleSchedule);
 
     }catch (error) {
         console.error('Error fetching schedules:', error);
 
         return res.status(500).json({
-            message: 'Could not retrieve schedules.'
+            message: 'Could not retrieve schedule.'
         });
     }
 };

@@ -21,7 +21,39 @@ describe( 'GET single schedule record',() => {
         expect(response.body).toEqual(
           expect.objectContaining({id: 1, departureTime: '08:30', arrivalTime: '13:00',operatingMonths: [4,5,6,7], daysOfWeek: ["monday","tuesday","wednesday", "thursday", "friday"]})
         );
-    }) 
+    });
+    test( 'returns 404 server error', async () => { 
+        //arrange 
+        const id = 99;
+
+        //act 
+        const response = await request(app).get(`/api/schedules/${id}`);
+
+        expect(response.status).toBe(404); // not found error
+        expect(response.body).toEqual(
+            {
+                message: 'Could not find schedule.'
+            }
+        );
+    }); 
+    test( 'returns 500 server error', async () => { 
+        vi.spyOn(Schedule, 'findOne').mockReturnValue({
+        // uses schema and method to mock a return value from function
+          lean: vi.fn().mockRejectedValue(new Error('Test database failure')),
+        });
+
+        const id = 1;
+
+        const response = await request(app).get(`/api/schedules/${id}`); 
+
+        expect(response.status).toBe(500); // server error
+        expect(response.headers['content-type']).toContain('application/json');
+        expect(response.body).toEqual(
+            {
+                message: 'Could not retrieve schedule.'
+            }
+        );
+    });
 });
 
 // read allSchedules test
@@ -57,7 +89,6 @@ describe( 'GET /api/schedules', () => {
 
 
         const response = await request(app).get('/api/schedules'); 
-        // not awaited and thus fails to get information before accessed
 
         expect(response.status).toBe(500); // server error
         expect(response.body).toEqual(
