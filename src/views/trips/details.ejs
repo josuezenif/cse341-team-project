@@ -78,41 +78,114 @@
         <div class="route-operating">
             <h2>Operating Schedule</h2>
             <div class="months-grid">
-                <% details.operatingMonths.forEach(function(month) { %>
-                <span class="month-badge"><%= month %></span>
-                <% }); %>
             </div>
         </div>
 
-        <% if (details.schedules && details.schedules.length > 0) { %>
         <div class="route-schedules">
             <h2>Available Schedules</h2>
             <div class="schedules-grid">
-                <% details.schedules.forEach(function(schedule) { %>
-                <div class="schedule-card">
-                    <div class="schedule-times">
-                        <div class="time-block">
-                            <span class="time-label">Departs</span>
-                            <span class="time-value"><%= schedule.departureTime %></span>
-                        </div>
-                        <span class="time-arrow">→</span>
-                        <div class="time-block">
-                            <span class="time-label">Arrives</span>
-                            <span class="time-value"><%= schedule.arrivalTime %></span>
-                        </div>
-                    </div>
-                    <div class="schedule-days">
-                        <% schedule.daysOfWeek.forEach(function(day) { %>
-                        <span class="day-badge"><%= day.substring(0, 3) %></span>
-                        <% }); %>
-                    </div>
-                    <a href="/trips/booking/<%= schedule.id %>" class="book-btn">Book Now</a>
-                </div>
-                <% }); %>
+
             </div>
         </div>
-        <% } %>
     </div>
+
 </article>
 
-<%- include('../partials/footer') %>
+<script>
+    const addElement = (parent, tagName, className = '', text = '') => {
+        const element = document.createElement(tagName);
+        element.textContent = text;
+        element.classList.add(className);
+        parent.appendChild(element);
+        return element;
+    };
+    
+    let monthOption = '';
+    const loadSchedules = async () => {
+
+        
+        const id = window.location.pathname.split("/").filter(Boolean).at(-1); 
+        //gets the id from url and uses the '/' as a separator, 
+        // filters for the whether it is Id or not, and returns last item 
+
+        url = `/api/trips/${encodeURIComponent(id)}/schedules${monthOption}`;
+        
+        //console.log(url);
+
+        const scheduleResponse = await fetch(url);
+        const scheduleData = await scheduleResponse.json();
+
+        const monthResponse = await fetch(`/api/trips/${encodeURIComponent(id)}/schedules`);
+        // added because of the need to have operatingMonths be separate 
+        // for the purposes of selection of schedules via the buttons
+        const monthData = await monthResponse.json();
+
+        //console.log(scheduleData);
+
+        if (!scheduleResponse.ok) {
+          throw new Error('Unable to load schedules.');
+        }
+
+        const schedulingContainer = document.querySelector('.schedules-grid');
+        const monthContainer = document.querySelector('.months-grid');
+        //const scheduleCard = document.querySelector("");
+
+        schedulingContainer.replaceChildren();
+        monthContainer.replaceChildren();
+
+
+        monthData.forEach(month => {
+            month.operatingMonths.forEach(month =>{
+                const selectedMonth = addElement(monthContainer,'span','month-badge',month);
+                selectedMonth.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const monthClicked = selectedMonth.textContent;
+                    monthOption = `?month=${monthClicked}`
+                    loadSchedules();
+                })
+            });
+        });
+
+        if (scheduleData && scheduleData.length > 0){
+
+          scheduleData.forEach(schedule => {
+
+            const scheduleCard = addElement(schedulingContainer,'div','schedule-card');
+            const scheduleTime = addElement(scheduleCard,'div','schedule-times');
+
+            const timeDepart = addElement(scheduleTime,'div','time-block');
+            const depart     = addElement(timeDepart,'span','time-label','Departs');
+            const departTime = addElement(timeDepart,'span','time-value', schedule.departureTime);
+
+            const timeArrow  = addElement(scheduleTime,'span','time-arrow','→');
+
+            const timeArrive = addElement(scheduleTime,'div','time-block');
+            const arrive     = addElement(timeArrive,'span','time-label','Arrives');
+            const arriveTime = addElement(timeArrive,'span','time-value', schedule.arrivalTime);
+
+            //const = addElement();
+            const scheduleDays = document.createElement('div');
+            scheduleDays.classList.add('schedule-days');
+            
+            schedule.daysOfWeek.forEach(day =>{
+                addElement(scheduleDays,'span','day-badge',day.substring(0,3));
+            });
+            
+            const bookingButton = document.createElement('a');
+            
+            bookingButton.classList.add('book-btn');
+            bookingButton.setAttribute('href',`/trips/booking/${schedule.id}`)
+            bookingButton.textContent = 'Book Now';
+            
+            scheduleCard.appendChild(scheduleDays);
+            scheduleCard.appendChild(bookingButton);
+          });
+
+        };
+    };   
+
+
+loadSchedules();
+</script>
+
+<%-include('../partials/footer') %>

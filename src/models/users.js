@@ -39,6 +39,23 @@ const findUserByEmail = async (email) => {
     return user;
 };
 
+const findRoleByName = async (role) => {
+
+    if(role === 'admin'){
+        role = Role.findOne({name: "admin"});
+        // hard-coded magic number: '6afd07a1e936032b20d54690'
+    } 
+    
+    if(role === 'customer'){
+        role = Role.findOne({name: "customer"});
+        // hard-coded magic number: '6afd07a1e936032b20d5468f'
+    }
+
+    //console.log(role);
+
+    return role;
+}
+
 const updateUser = async (userId, updates) => {
     const changes = {...updates };
 
@@ -68,7 +85,8 @@ const removeUser = async (id) => {
 
     //console.log(user);
 
-    return user}; //added this due to not realizing that users had their own Id's as well... whoops!
+    return user}; 
+    //added this due to not realizing that users had their own Id's as well... whoops!
 
 const findUserById = async (id) => User.findById(id).populate('role');
 
@@ -77,4 +95,4 @@ const verifyPassword = async (password, passwordHash) => {
     return passwordMatched;
 }
 
-export { createUser, getAllUsers, findUserByEmail, findUserById, updateUser, removeUser, verifyPassword };
+export { createUser, getAllUsers, findUserByEmail, findUserById, updateUser, removeUser, verifyPassword, findRoleByName };

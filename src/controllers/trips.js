@@ -325,25 +325,9 @@ async function deleteTripHandler(req, res) {
 }
 
 
-async function getAllSchedulesHandler(req, res) {
-    try {
-        const db = await getDb();
-        const schedules = await db.collection('schedules')
-            .find({})
-            .sort({ id: 1 })
-            .toArray();
-
-        return res.status(200).json(schedules);
-    } catch (error) {
-        console.error('Error fetching schedules:', error);
-
-        return res.status(500).json({
-            message: 'Could not retrieve schedules.'
-        });
-    }
-}
 
 
 
-export { getAllTripsHandler, getTripByIdHandler, getTripDetails, getTripsList, tripsAdminPage, updateTripHandler, deleteTripHandler, getAllSchedulesHandler }
+
+export { getAllTripsHandler, getTripByIdHandler, getTripDetails, getTripsList, tripsAdminPage, updateTripHandler, deleteTripHandler }
 ;
