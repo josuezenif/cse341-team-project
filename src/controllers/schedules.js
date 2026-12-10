@@ -53,7 +53,7 @@ const getSchedulesForTripAndMonth = async(req,res) =>{
 
         if (month && !allowedMonthFields.includes(month)) {
           return res.status(400).json({ // makes sure that other than allowed sort options means bad request
-            errors: [{ field: 'sort', message: 'role option is not supported.' }]
+            error: 'month option is not supported.' 
           });
         }
 
@@ -63,9 +63,9 @@ const getSchedulesForTripAndMonth = async(req,res) =>{
 
         const monthSchedules = await getSchedulesByTripId(filter);
 
-        if (!monthSchedules) {
+        if (!monthSchedules || monthSchedules.length === 0) {
             return res.status(404).json({
-            error: "Schedules not found",
+                error: "Schedules not found",
             });
         }
 
