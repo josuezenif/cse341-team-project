@@ -15,14 +15,14 @@ describe( 'GET /api/schedules', () => {
         expect(response.headers['content-type']).toContain('application/json');
         expect(response.body).toBeInstanceOf(Array);
         expect(response.body[0]).toEqual(
-          expect.objectContaining({id: 1}),
-          expect.objectContaining({id: 2}),
-          expect.objectContaining({id: 3}),
-          expect.objectContaining({id: 4}),
-          expect.objectContaining({id: 5}),
-          expect.objectContaining({id: 6}),
-          expect.objectContaining({id: 7}),
-          expect.objectContaining({id: 8})
+          expect.objectContaining({id: 1, departureTime: '08:30', arrivalTime: '13:00',operatingMonths: [4,5,6,7], daysOfWeek: ["monday","tuesday","wednesday", "thursday", "friday"]}),
+          expect.objectContaining({id: 2, departureTime: '13:15', arrivalTime: '17:45',operatingMonths: [8,9,10,11], daysOfWeek: [,"monday","tuesday","wednesday", "thursday", "saturday"]}),
+          expect.objectContaining({id: 3, departureTime: '09:00', arrivalTime: '14:00',operatingMonths: [1,2,3,4,5,6], daysOfWeek: ["sunday","monday","wednesday", "friday", "saturday"]}),
+          expect.objectContaining({id: 4, departureTime: '14:30', arrivalTime: '19:30',operatingMonths: [7,8,9,10,11,12], daysOfWeek: ["sunday","tuesday", "thursday", "saturday"]}),
+          expect.objectContaining({id: 5, departureTime: '10:00', arrivalTime: '12:30',operatingMonths: [3,4,5,6], daysOfWeek: ["monday","tuesday","wednesday", "friday", "saturday"]}),
+          expect.objectContaining({id: 6, departureTime: '15:00', arrivalTime: '17:30',operatingMonths: [7,8,9,10], daysOfWeek: ["sunday","monday","tuesday", "thursday", "friday"]}),
+          expect.objectContaining({id: 7, departureTime: '09:30', arrivalTime: '11:00',operatingMonths: [4,5,6], daysOfWeek: ["monday","tuesday","wednesday", "thursday", "saturday"]}),
+          expect.objectContaining({id: 8, departureTime: '12:00', arrivalTime: '13:30',operatingMonths: [7,8], daysOfWeek: ["sunday","monday","wednesday", "thursday", "friday"]})
         );
     });
 
