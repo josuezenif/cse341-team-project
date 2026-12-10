@@ -659,10 +659,6 @@ router.delete('/trips/:id', requireApiRole('admin'), deleteTripHandler);
  *                       type: string
  *                   status:
  *                     type: boolean
- *       401:
- *         description: Authentication required
- *       403:
- *         description: Administrator role required
  *       500:
  *         description: Internal service error
  */
