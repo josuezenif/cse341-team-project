@@ -1,5 +1,5 @@
 import express from "express";
-import { deleteTripHandler, getAllSchedulesHandler, getAllTripsHandler, getTripByIdHandler, updateTripHandler } from "../controllers/trips.js";
+import { deleteTripHandler, getAllTripsHandler, getTripByIdHandler, updateTripHandler } from "../controllers/trips.js";
 import { getAllStations, getStationById } from "../controllers/stations.js";
 import { requireApiLogin, requireApiRole } from "../middleware/auth.js";
 import {
@@ -8,7 +8,7 @@ import {
   getBookingByIdHandler,
   getMyBookings
 } from "../controllers/bookings.js";
-import { getSchedulesForTrip, getSchedulesForTripAndMonth } from "../controllers/schedules.js";
+import { getAllSchedulesHandler, getSchedulesForTripAndMonth } from "../controllers/schedules.js";
 import { getAllTicketClassesHandler, getTicketClassesForDayHandler } from "../controllers/ticket-classes.js";
 import {getMyUser, getUsersList, removeUserHandler, UpdateUserHandler} from "../controllers/users.js";
 import { getTrainsPaginated } from "../controllers/trains.js";
@@ -666,7 +666,7 @@ router.delete('/trips/:id', requireApiRole('admin'), deleteTripHandler);
  *       500:
  *         description: Internal service error
  */
-router.get('/schedules', requireApiRole('admin'), getAllSchedulesHandler);
+router.get('/schedules', getAllSchedulesHandler);
 
  /**  
  * @swagger

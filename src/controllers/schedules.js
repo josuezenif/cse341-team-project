@@ -1,29 +1,23 @@
 import {getSchedulesByTripId} from "../models/schedules.js";
+import { getDb } from "../db/connect.js";
 
-
-const getSchedulesForTrip = async(req,res) =>{
+const getAllSchedulesHandler = async(req, res) => {
     try {
-        const tripId = req.params.id;
+        const db = await getDb();
+        const schedules = await db.collection('schedules')
+            .find({})
+            .sort({ id: 1 })
+            .toArray();
 
-        //console.log(tripId);
-
-        const allSchedules = await getSchedulesByTripId(tripId);
-
-        if (!allSchedules) {
-            return res.status(404).json({
-            error: "Schedules not found",
-            });
-        }
-
-        return res.status(200).json(allSchedules);
+        return res.status(200).json(schedules);
     } catch (error) {
-        console.error("Error fetching schedules:", error);
+        console.error('Error fetching schedules:', error);
 
         return res.status(500).json({
-        error: "Failed to fetch schedules",
-    });
+            message: 'Could not retrieve schedules.'
+        });
     }
-};
+}
 
 const getSchedulesForTripAndMonth = async(req,res) =>{
     try {
@@ -62,4 +56,4 @@ const getSchedulesForTripAndMonth = async(req,res) =>{
     }
 };
 
-export {getSchedulesForTrip, getSchedulesForTripAndMonth};
+export {getAllSchedulesHandler, getSchedulesForTripAndMonth};
