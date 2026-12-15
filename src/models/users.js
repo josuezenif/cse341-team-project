@@ -7,7 +7,6 @@ const createUser = async (name, email, password) => {
     if (!customer) {
         throw new Error('Default role not found!');
     }
-    // console.log(password);
     const saltRounds = await bcrypt.genSalt(12);
     const passwordHash = await bcrypt.hash(password, saltRounds);
     const user = await User.create({
@@ -21,14 +20,18 @@ const createUser = async (name, email, password) => {
 }
 
 const getAllUsers = async({filter = {}, page, limit, sort, order}) => {
-    const skip = (page -1) * limit; // sets starting index for API data collection
-    const sortOptions = {[sort]: order}; // sets the field to sort by AND whether it is asc/desc
-
-    //console.log(filter);
+    const skip = (page -1) * limit;
+    const sortOptions = {[sort]: order};
 
     const [Users, totalItems] = await Promise.all([
-        User.find(filter).sort(sortOptions).skip(skip).limit(limit).populate('role').lean(),
-        User.countDocuments(filter) // tallies up how many records go through
+        User.find(filter)
+            .select('-passwordHash')
+            .sort(sortOptions)
+            .skip(skip)
+            .limit(limit)
+            .populate('role')
+            .lean(),
+        User.countDocuments(filter)
     ]);
 
     return {Users, totalItems};
@@ -45,20 +48,20 @@ const updateUser = async (userId, updates) => {
     console.log(changes);
 
     if (typeof changes.role === "string") {
-    const roleDoc = await Role.findOne({ name: changes.role });
+        const roleDoc = await Role.findOne({ name: changes.role });
 
-    if (!roleDoc) {
-      throw new Error("Invalid role");
-    }
+        if (!roleDoc) {
+            throw new Error("Invalid role");
+        }
 
         changes.role = roleDoc._id;
     }
 
     const user = User.findByIdAndUpdate(userId,changes, {
-    returnDocument: "after",
-    runValidators: true
-  }).populate("role", "name");
-  
+        returnDocument: "after",
+        runValidators: true
+    }).populate("role", "name");
+
     return user;
 };
 
@@ -66,11 +69,14 @@ const removeUser = async (id) => {
     const user = await findUserById(id);
     const removedUser = await User.findByIdAndDelete(id);
 
-    //console.log(user);
+    return user;
+};
 
-    return user}; //added this due to not realizing that users had their own Id's as well... whoops!
-
-const findUserById = async (id) => User.findById(id).populate('role');
+const findUserById = async (id) => (
+    User.findById(id)
+        .select('-passwordHash')
+        .populate('role')
+);
 
 const verifyPassword = async (password, passwordHash) => {
     const passwordMatched = bcrypt.compare(password, passwordHash);
