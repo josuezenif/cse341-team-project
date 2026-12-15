@@ -12,109 +12,127 @@ const hookSeasonSorter = () => {
     }
 };
 
-const hookTrainsCatalog = async () => {
-    const listEl = document.getElementById('trains-list');
-    const templateEl = document.getElementById('train-card-template');
-    const loadingEl = document.getElementById('trains-loading');
-    const errorEl = document.getElementById('trains-error');
+const hookTrainsCatalog = () => {
+    const paginationEl = document.getElementById('trains-pagination');
+    const previousButton = document.getElementById('trains-prev');
+    const nextButton = document.getElementById('trains-next');
+    const pageNumbersEl = document.getElementById('trains-page-numbers');
 
-    if (!listEl || !templateEl) {
+    if (!paginationEl || !previousButton || !nextButton || !pageNumbersEl) {
         return;
     }
 
-    try {
-        const response = await fetch('/api/trains');
-        if (!response.ok) {
-            throw new Error(`Failed to load trains (${response.status})`);
+    previousButton.addEventListener('click', () => {
+        if (currentTrainPage > 1) {
+            fetchTrains(currentTrainPage - 1, true);
         }
+    });
 
-        const payload = await response.json();
-        const trains = payload.data || [];
-        const fragment = document.createDocumentFragment();
-
-        trains.forEach((train) => {
-            const card = templateEl.content.cloneNode(true);
-            const imageEl = card.querySelector('[data-field="image"]');
-
-            imageEl.src = train.imageUrl;
-            imageEl.alt = train.imageAlt || `${train.name} train`;
-
-            card.querySelector('[data-field="name"]').textContent = train.name;
-            card.querySelector('[data-field="operator"]').textContent = train.operator;
-            card.querySelector('[data-field="type"]').textContent = train.type;
-            card.querySelector('[data-field="speed"]').textContent = `${train.maxSpeedKmh} km/h`;
-            card.querySelector('[data-field="seats"]').textContent = `${train.capacity} seats`;
-            card.querySelector('[data-field="power"]').textContent = train.powerSource;
-            card.querySelector('[data-field="description"]').textContent = train.description;
-            card.querySelector('[data-field="best-for"]').textContent = train.bestFor;
-
-            fragment.appendChild(card);
-        });
-
-        listEl.replaceChildren(fragment);
-        if (loadingEl) {
-            loadingEl.hidden = true;
+    nextButton.addEventListener('click', () => {
+        if (currentTrainPage < totalTrainPages) {
+            fetchTrains(currentTrainPage + 1, true);
         }
-    } catch (error) {
-        if (loadingEl) {
-            loadingEl.hidden = true;
-        }
-        if (errorEl) {
-            errorEl.hidden = false;
-            errorEl.textContent = 'Unable to load trains right now. Please try again in a moment.';
-        }
-    }
+    });
+
+    window.addEventListener('popstate', () => {
+        fetchTrains(getPageFromURL());
+    });
+
+    fetchTrains(getPageFromURL());
 };
+
+// Stores the current pagination state.
+let currentTrainPage = 1;
+let totalTrainPages = 0;
 
 function getPowerSourceFromURL() {
     const params = new URLSearchParams(window.location.search);
 
-    return params.get("powerSource") || "";
+    return params.get('powerSource') || '';
 }
 
-// Changing URL for trains filtering
-const hookPowerSourceSorter = async () => {
+function getPageFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    const page = Number(params.get('page'));
+
+    return Number.isInteger(page) && page > 0 ? page : 1;
+}
+
+// Changing URL when filtering trains.
+const hookPowerSourceSorter = () => {
     const powerSourceSelect = document.getElementById('powerSource');
 
-    powerSourceSelect.addEventListener("change", () => {
+    if (!powerSourceSelect) {
+        return;
+    }
 
+    powerSourceSelect.value = getPowerSourceFromURL();
+
+    powerSourceSelect.addEventListener('change', () => {
         const params = new URLSearchParams(window.location.search);
         const powerSource = powerSourceSelect.value;
 
         if (powerSource) {
-            params.set("powerSource", powerSource);
+            params.set('powerSource', powerSource);
+        } else {
+            params.delete('powerSource');
         }
 
-        else {
-            params.delete("powerSource");
-        }
+        // Reset pagination when changing the filter.
+        params.set('page', '1');
 
         const newURL = `${window.location.pathname}?${params.toString()}`;
+        window.history.pushState({}, '', newURL);
 
-        window.history.pushState({}, "", newURL);
-
-        fetchTrains();
+        fetchTrains(1);
     });
-}
+};
 
-async function fetchTrains() {
-
-    // Rendering trains after calling new url search
+async function fetchTrains(page = 1, updateHistory = false) {
     const listEl = document.getElementById('trains-list');
     const powerSourceSelect = document.getElementById('powerSource');
     const templateEl = document.getElementById('train-card-template');
     const loadingEl = document.getElementById('trains-loading');
     const errorEl = document.getElementById('trains-error');
+    const paginationEl = document.getElementById('trains-pagination');
+    const previousButton = document.getElementById('trains-prev');
+    const nextButton = document.getElementById('trains-next');
+    const pageNumbersEl = document.getElementById('trains-page-numbers');
 
-    powerSourceSelect.value = getPowerSourceFromURL();
+    if (!listEl || !templateEl || !paginationEl) {
+        return;
+    }
 
-    const powerSource = powerSourceSelect.value;
+    const powerSource = getPowerSourceFromURL();
 
-    const params = new URLSearchParams();
+    if (powerSourceSelect) {
+        powerSourceSelect.value = powerSource;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    params.set('page', String(page));
+    params.set('limit', '10');
 
     if (powerSource) {
         params.set('powerSource', powerSource);
+    } else {
+        params.delete('powerSource');
     }
+
+    if (updateHistory) {
+        const newURL = `${window.location.pathname}?${params.toString()}`;
+        window.history.pushState({}, '', newURL);
+    }
+
+    if (loadingEl) {
+        loadingEl.hidden = false;
+    }
+
+    if (errorEl) {
+        errorEl.hidden = true;
+    }
+
+    paginationEl.hidden = true;
 
     try {
         const response = await fetch(`/api/trains?${params}`);
@@ -124,10 +142,19 @@ async function fetchTrains() {
         }
 
         const payload = await response.json();
-        const trains = payload.data || [];
+
+        if (!Array.isArray(payload.data) || !payload.pagination) {
+            throw new Error('Invalid trains API response.');
+        }
+
+        const { pagination } = payload;
+
+        currentTrainPage = pagination.page;
+        totalTrainPages = pagination.totalPages;
+
         const fragment = document.createDocumentFragment();
 
-        trains.forEach((train) => {
+        payload.data.forEach((train) => {
             const card = templateEl.content.cloneNode(true);
             const imageEl = card.querySelector('[data-field="image"]');
 
@@ -147,15 +174,46 @@ async function fetchTrains() {
         });
 
         listEl.replaceChildren(fragment);
-        if (loadingEl) {
-            loadingEl.hidden = true;
-        }
-    }
 
-    catch (error) {
+        previousButton.disabled = currentTrainPage <= 1;
+        nextButton.disabled = currentTrainPage >= totalTrainPages;
+
+        pageNumbersEl.replaceChildren();
+
+        for (let pageNumber = 1; pageNumber <= totalTrainPages; pageNumber += 1) {
+            const button = document.createElement('button');
+
+            button.type = 'button';
+            button.textContent = String(pageNumber);
+            button.disabled = pageNumber === currentTrainPage;
+            button.setAttribute(
+                'aria-label',
+                `Go to page ${pageNumber}`
+            );
+
+            if (pageNumber === currentTrainPage) {
+                button.setAttribute('aria-current', 'page');
+            }
+
+            button.addEventListener('click', () => {
+                fetchTrains(pageNumber, true);
+            });
+
+            pageNumbersEl.appendChild(button);
+        }
+
+        paginationEl.hidden = totalTrainPages <= 1;
+
         if (loadingEl) {
             loadingEl.hidden = true;
         }
+    } catch (error) {
+        console.error('Unable to retrieve trains:', error);
+
+        if (loadingEl) {
+            loadingEl.hidden = true;
+        }
+
         if (errorEl) {
             errorEl.hidden = false;
             errorEl.textContent = 'Unable to load trains right now. Please try again in a moment.';

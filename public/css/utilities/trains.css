@@ -35,6 +35,50 @@
         gap: var(--space-lg);
     }
 
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-sm);
+        margin-top: var(--space-xl);
+
+        button {
+            min-width: 40px;
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid #b7c4e8;
+            border-radius: var(--radius-sm);
+            background-color: #ffffff;
+            color: var(--clr-primary);
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+
+            &:hover:not(:disabled) {
+                background-color: #e4ebff;
+            }
+
+            &:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+        }
+
+        #trains-page-numbers {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: var(--space-xs);
+        }
+
+        #trains-page-numbers button:disabled {
+            background-color: var(--clr-primary);
+            color: #ffffff;
+            opacity: 1;
+            cursor: default;
+        }
+    }
+
     .booking-card-link {
         color: inherit;
         text-decoration: none;

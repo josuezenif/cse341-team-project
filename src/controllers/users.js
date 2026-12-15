@@ -201,7 +201,7 @@ const getUsersList = async (req, res) => {
         const allowedSortFields = [ 'name', 'email', 'role' ];
         const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-        let qValue = req.query.q;
+        const qValue = req.query.q;
         let qRole = req.query.role;
 
         if(qRole === 'admin'){
