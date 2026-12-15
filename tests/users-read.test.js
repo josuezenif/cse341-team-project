@@ -24,7 +24,7 @@ const loginAs = async (email, password) => {
   return agent;
 };
 
-describe('Users API Read', () => {
+describe('Users API Read - Profile and Users List', () => {
   beforeEach(async () => {
     const adminRole = await Role.findOne({ name: 'admin' });
     const customerRole = await Role.findOne({ name: 'customer' });
