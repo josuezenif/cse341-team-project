@@ -77,11 +77,32 @@ export const getTrainsPaginated = async (req, res, next) => {
 
     const order = orderParam === 'desc' ? -1 : 1;
     const powerSource = req.query.powerSource;
+    const validPowerSources = ['Steam', 'Electric', 'Diesel'];
 
-    const filter = {}; // addind filters by power
+    if (powerSource && !validPowerSources.includes(powerSource)) {
+        return res.status(400).json({
+            errors: [{
+                field: 'powerSource',
+                message: 'Power source must be Steam, Electric, or Diesel'
+            }]
+        });
+    }
+    const search = typeof req.query.search === 'string'
+        ? req.query.search.trim()
+        : '';
+
+    const filter = {};
 
     if (powerSource) {
-      filter.powerSource = powerSource;
+        filter.powerSource = powerSource;
+    }
+    if (search) {
+        const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    
+        filter.name = {
+            $regex: escapedSearch,
+            $options: 'i'
+        };
     }
 
     if (!page || !limit || limit > 50) {

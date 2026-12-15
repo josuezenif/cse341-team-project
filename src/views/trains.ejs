@@ -12,13 +12,32 @@
         <div class="trains-state trains-error" id="trains-error" hidden></div>
 
         <div class="filteringData">
-            <label for="powerSource">Search by Source power: </label>
-
+            <label for="train-search">Search by name:</label>
+            <input
+                type="search"
+                id="train-search"
+                placeholder="Enter train name..."
+            >
+                
+            <label for="powerSource">Filter by power source:</label>
             <select name="selectPower" id="powerSource">
                 <option value="">All trains</option>
-                <option value="Steam" id="steam">Steam</option>
-                <option value="Electric" id="electric">Electric</option>
-                <option value="Diesel" id="diesel">Diesel</option>
+                <option value="Steam">Steam</option>
+                <option value="Electric">Electric</option>
+                <option value="Diesel">Diesel</option>
+            </select>
+        
+            <label for="train-sort">Sort by:</label>
+            <select id="train-sort">
+                <option value="name">Name</option>
+                <option value="type">Type</option>
+                <option value="powerSource">Power source</option>
+            </select>
+        
+            <label for="train-order">Order:</label>
+            <select id="train-order">
+                <option value="asc">Ascending</option>
+                <option value="desc">Descending</option>
             </select>
         </div>
 
