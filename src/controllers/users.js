@@ -1,5 +1,6 @@
 import { createUser, findUserByEmail, findUserById, getAllUsers, updateUser, removeUser, verifyPassword } from '../models/users.js';
 import { userDashboardUrl, isAdmin } from '../middleware/auth.js';
+import { Role } from '../models/schemas/roles.js';
 
 const passwordMeetsRequirements = (password) => (
     typeof password === 'string'
@@ -204,12 +205,16 @@ const getUsersList = async (req, res) => {
         const qValue = req.query.q;
         let qRole = req.query.role;
 
-        if(qRole === 'admin'){
-            qRole = '6afd07a1e936032b20d54690';
-        } 
+        if (qRole && qRole !== 'all') {
+            const roleDoc = await Role.findOne({ name: qRole });
         
-        if(qRole === 'customer'){
-            qRole = '6afd07a1e936032b20d5468f';
+            if (!roleDoc) {
+                return res.status(400).json({
+                    errors: [{ field: 'role', message: 'role option is not supported.' }]
+                });
+            }
+        
+            qRole = roleDoc._id;
         }
 
         //console.log(qValue);
